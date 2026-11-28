@@ -100,7 +100,7 @@ Replace `branding/logo.png` with a square PNG, at least 1024 pixels wide and wit
 ## Known gaps
 
 - Importing a profile from `~/.zen` is not implemented.
-- uBlock Origin is not bundled.
+- uBlock Origin is not bundled; the welcome flow installs it from addons.mozilla.org.
 - There is no automated check that a fresh profile makes no unexpected network requests.
 - Some interface strings in Zen's locale files may still say "Zen".
 - Linux x86_64 only, built without profile-guided optimisation.

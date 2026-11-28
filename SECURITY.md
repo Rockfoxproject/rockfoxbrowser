@@ -2,7 +2,7 @@
 
 ## Reporting a vulnerability
 
-Report problems privately, with the **Report a vulnerability** button on the [Security tab](https://github.com/Rockfoxproject/rockfox/security/advisories/new). Please do not open a public issue or pull request for a security problem.
+Report problems privately, with the **Report a vulnerability** button on the [Security tab](https://github.com/Rockfoxproject/rockfoxbrowser/security/advisories/new). Please do not open a public issue or pull request for a security problem.
 
 Rockfox is a small volunteer project, so replies are best effort. Please leave a reasonable time to fix a problem before you publish it.
 
