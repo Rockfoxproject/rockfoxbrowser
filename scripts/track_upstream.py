@@ -56,6 +56,8 @@ def vendor_librewolf(tag):
             if not line.strip() or line.startswith("#"):
                 continue
             name = line.split()[0]
+            if name.startswith("rockfox-"):
+                continue
             found = next((source / "patches").rglob(name), None)
             if found is None:
                 print(f"::warning::LibreWolf {tag} no longer ships {name}, keeping the old copy")

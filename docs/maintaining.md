@@ -10,7 +10,7 @@ This repository does not contain Zen's source. `scripts/prepare.sh` clones Zen a
 | --- | --- |
 | `upstream.json` | Pinned Zen tag, Firefox and LibreWolf versions, Rockfox revision |
 | `patches/zen/` | Patches applied to Zen's source, plus `replacements.tsv` for identity strings |
-| `patches/firefox/` | Patches taken from LibreWolf, applied to Firefox after Zen's import |
+| `patches/firefox/` | Patches applied to Firefox after Zen's import: LibreWolf's, plus our own named `rockfox-*` |
 | `overlay/` | Files copied over Zen's tree: preference overrides and branding |
 | `vendor/librewolf/` | LibreWolf's `librewolf.cfg`, converted into Zen-style preferences at build time |
 | `signing/public_key.der` | Public certificate of the update signing key, built into the updater |
@@ -19,7 +19,7 @@ This repository does not contain Zen's source. `scripts/prepare.sh` clones Zen a
 
 Preferences are layered. Zen's own value wins when both define a name. LibreWolf fills the gaps. `overlay/prefs/rockfox/overrides.yaml` wins over both.
 
-All six LibreWolf patches in `patches/firefox/series` are optional. One that stops applying is skipped and listed in the release notes instead of failing the build. After each patch the script also updates the checksums of any vendored Rust crate the patch touched, because cargo rejects the crate otherwise, and makes every Glean ping follow the data reporting setting.
+Every patch in `patches/firefox/series` is optional. One that stops applying is skipped and listed in the release notes instead of failing the build. `track_upstream.py` refreshes the LibreWolf ones and leaves the `rockfox-*` ones alone. After each patch the script also updates the checksums of any vendored Rust crate the patch touched, because cargo rejects the crate otherwise, and makes every Glean ping follow the data reporting setting.
 
 Versions look like `1.24.3b-rf1`: the Zen tag plus the Rockfox revision, which restarts at 1 with every new Zen tag.
 

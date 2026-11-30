@@ -1,0 +1,20 @@
+Do not prepare a connection when hovering an unloaded tab
+
+Hovering an unloaded tab, such as an Essential, made Firefox prepare a
+connection to its site. Speculative connections are off, but with ECH enabled
+the host was still looked up in DNS first.
+---
+diff --git a/browser/components/tabbrowser/content/tab.mjs b/browser/components/tabbrowser/content/tab.mjs
+index 124d231..d12ada4 100644
+--- a/browser/components/tabbrowser/content/tab.mjs
++++ b/browser/components/tabbrowser/content/tab.mjs
+@@ -886,9 +886,6 @@ export class MozTabbrowserTab extends MozElements.MozTab {
+       this.linkedBrowser.unselectedTabHover(true);
+     }
+ 
+-    // Prepare connection to host beforehand.
+-    SessionStore.speculativeConnectOnTabHover(this);
+-
+     this.dispatchEvent(new CustomEvent("TabHoverStart", { bubbles: true }));
+ 
+     if (withoutPointerEvent) {

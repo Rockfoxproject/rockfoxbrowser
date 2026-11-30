@@ -1,7 +1,8 @@
-# name<SPACE>required|optional. Taken from LibreWolf 160.0-1; optional ones are skipped when they no longer apply.
+# name<SPACE>required|optional. The first six are from LibreWolf 160.0-1, rockfox-* are our own; optional ones are skipped when they no longer apply.
 eme-enable.patch optional
 clear-alt-svc.patch optional
 disable-data-reporting-at-compile-time.patch optional
 remove-pingsender.patch optional
 rs-blocker.patch optional
 remove-openai.patch optional
+rockfox-no-tab-hover-connect.patch optional
