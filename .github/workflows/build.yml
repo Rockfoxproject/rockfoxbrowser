@@ -145,7 +145,7 @@ jobs:
           cp -a dist/update/. linux_update_manifest_x86_64/
 
       - name: Upload the browser
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: rockfox-linux-x86_64
           path: out/rockfox.linux-x86_64.tar.xz
@@ -153,7 +153,7 @@ jobs:
           retention-days: 14
 
       - name: Upload the unsigned update
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: rockfox-update-unsigned
           path: unsigned
@@ -178,7 +178,7 @@ jobs:
           cp "$manifest" ../out/update-linux-x86_64.xml
 
       - name: Upload the signed update
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: rockfox-update-linux-x86_64
           path: |
