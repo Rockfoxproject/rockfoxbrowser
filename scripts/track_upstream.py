@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""Move upstream.json to the newest Zen and LibreWolf releases.
+"""Move upstream.json to the newest stable Zen and LibreWolf releases.
 
-Writes changed=true to $GITHUB_OUTPUT when something moved.
+Writes changed, branch and title to $GITHUB_OUTPUT. changed is false when nothing
+moved, or when a pull request for the same versions exists, open or closed.
 """
 import json
 import os
@@ -9,35 +10,79 @@ import re
 import shutil
 import subprocess
 import tempfile
+import time
 import urllib.request
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 PINS = ROOT / "upstream.json"
 LIBREWOLF_REPO = "https://codeberg.org/librewolf/source.git"
+ZEN_TAG = re.compile(r"\d+(\.\d+)+[a-z]?")
+LIBREWOLF_TAG = re.compile(r"\d+(\.\d+)+-\d+")
+
+
+def retry(call, attempts=3):
+    for attempt in range(1, attempts + 1):
+        try:
+            return call()
+        except (subprocess.CalledProcessError, OSError):
+            if attempt == attempts:
+                raise
+            time.sleep(10 * attempt)
 
 
 def output(cmd):
-    return subprocess.run(cmd, check=True, capture_output=True, text=True).stdout.strip()
+    return retry(lambda: subprocess.run(cmd, check=True, stdout=subprocess.PIPE, text=True).stdout.strip())
+
+
+def version_key(tag):
+    version, _, release = tag.partition("-")
+    return tuple(int(n) for n in re.findall(r"\d+", version)), int(release or 0)
 
 
 def latest_zen(repo):
-    return output(["gh", "api", f"repos/{repo}/releases/latest", "--jq", ".tag_name"])
+    tag = output(["gh", "api", f"repos/{repo}/releases/latest", "--jq", ".tag_name"])
+    if not ZEN_TAG.fullmatch(tag):
+        raise ValueError(f"{repo} latest release {tag!r} is not a stable version tag")
+    return tag
 
 
 def firefox_version(repo, tag):
     url = f"https://raw.githubusercontent.com/{repo}/{tag}/surfer.json"
-    with urllib.request.urlopen(url) as response:
-        return json.load(response)["version"]["version"]
+
+    def fetch():
+        with urllib.request.urlopen(url, timeout=30) as response:
+            return json.load(response)["version"]["version"]
+
+    return retry(fetch)
+
+
+def newest_zen(pins):
+    repo, current = pins["zen"]["repo"], pins["zen"]["tag"]
+    tag = latest_zen(repo)
+    if version_key(tag) <= version_key(current):
+        if tag != current:
+            print(f"::warning::{repo} latest release {tag} is older than {current}, keeping {current}")
+        return current, pins["firefox"]
+    return tag, firefox_version(repo, tag)
 
 
 def latest_librewolf(max_major):
-    refs = output(["git", "ls-remote", "--tags", "--refs", "--sort=-v:refname", LIBREWOLF_REPO])
-    for line in refs.splitlines():
-        tag = line.split("refs/tags/")[1]
-        if re.fullmatch(r"\d+(\.\d+)+-\d+", tag) and int(tag.split(".")[0]) <= max_major:
-            return tag
-    raise LookupError("no LibreWolf release found")
+    refs = output(["git", "ls-remote", "--tags", "--refs", LIBREWOLF_REPO])
+    tags = [line.split("refs/tags/")[1] for line in refs.splitlines()]
+    tags = [t for t in tags if LIBREWOLF_TAG.fullmatch(t) and int(t.split(".")[0]) <= max_major]
+    if not tags:
+        raise LookupError("no LibreWolf release found")
+    return max(tags, key=version_key)
+
+
+def newest_librewolf(current, max_major):
+    try:
+        tag = latest_librewolf(max_major)
+    except (subprocess.CalledProcessError, LookupError, OSError) as error:
+        print(f"::warning::Keeping LibreWolf {current}: {error}")
+        return current
+    return tag if version_key(tag) > version_key(current) else current
 
 
 def vendor_librewolf(tag):
@@ -67,37 +112,52 @@ def vendor_librewolf(tag):
             shutil.copy(src, dst)
 
 
-def refresh_librewolf(current, max_major):
+def vendor_ok(tag):
     try:
-        tag = latest_librewolf(max_major)
-        if tag != current:
-            vendor_librewolf(tag)
-        return tag
-    except (subprocess.CalledProcessError, LookupError, OSError) as error:
-        print(f"::warning::Keeping LibreWolf {current}: {error}")
-        return current
+        vendor_librewolf(tag)
+        return True
+    except (subprocess.CalledProcessError, OSError) as error:
+        print(f"::warning::Could not vendor LibreWolf {tag}: {error}")
+        return False
+
+
+def proposed(branch):
+    count = output(["gh", "pr", "list", "--state", "all", "--head", branch, "--json", "number", "--jq", "length"])
+    return count != "0"
+
+
+def finish(**values):
+    print(", ".join(f"{key}={value}" for key, value in values.items()))
+    if "GITHUB_OUTPUT" in os.environ:
+        with open(os.environ["GITHUB_OUTPUT"], "a") as out:
+            for key, value in values.items():
+                out.write(f"{key}={value}\n")
 
 
 def main():
     pins = json.loads(PINS.read_text())
-    repo = pins["zen"]["repo"]
-    zen_tag = latest_zen(repo)
-    firefox = firefox_version(repo, zen_tag)
-    librewolf = refresh_librewolf(pins["librewolf"], int(firefox.split(".")[0]))
+    current_zen, current_librewolf = pins["zen"]["tag"], pins["librewolf"]
+    zen_tag, firefox = newest_zen(pins)
+    librewolf = newest_librewolf(current_librewolf, int(firefox.split(".")[0]))
 
-    zen_moved = zen_tag != pins["zen"]["tag"]
-    librewolf_moved = librewolf != pins["librewolf"]
-    if zen_moved or librewolf_moved:
-        pins["zen"]["tag"] = zen_tag
-        pins["firefox"] = firefox
-        pins["librewolf"] = librewolf
-        pins["revision"] = 1 if zen_moved else pins["revision"] + 1
-        PINS.write_text(json.dumps(pins, indent=2) + "\n")
-    print(f"Zen {zen_tag}, Firefox {firefox}, LibreWolf {librewolf}, moved: {zen_moved or librewolf_moved}")
+    while True:
+        zen_moved = zen_tag != current_zen
+        if not zen_moved and librewolf == current_librewolf:
+            return finish(changed="false")
+        branch = f"upstream/zen-{zen_tag}-librewolf-{librewolf}"
+        if proposed(branch):
+            print(f"{branch} was already proposed")
+            return finish(changed="false")
+        if librewolf == current_librewolf or vendor_ok(librewolf):
+            break
+        librewolf = current_librewolf
 
-    if "GITHUB_OUTPUT" in os.environ:
-        with open(os.environ["GITHUB_OUTPUT"], "a") as out:
-            out.write(f"changed={'true' if zen_moved or librewolf_moved else 'false'}\n")
+    pins["zen"]["tag"] = zen_tag
+    pins["firefox"] = firefox
+    pins["librewolf"] = librewolf
+    pins["revision"] = 1 if zen_moved else pins["revision"] + 1
+    PINS.write_text(json.dumps(pins, indent=2) + "\n")
+    finish(changed="true", branch=branch, title=f"Update upstream: Zen {zen_tag}, LibreWolf {librewolf}")
 
 
 if __name__ == "__main__":

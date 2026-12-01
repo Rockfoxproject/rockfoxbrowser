@@ -8,13 +8,19 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: track-upstream
+  cancel-in-progress: false
+
 jobs:
   track:
     runs-on: ubuntu-24.04
+    timeout-minutes: 45
     permissions:
       actions: write
       contents: write
       issues: write
+      pull-requests: write
     env:
       GH_TOKEN: ${{ github.token }}
       ROCKFOX_REPO: ${{ github.repository }}
@@ -31,20 +37,67 @@ jobs:
         if: steps.track.outputs.changed == 'true'
         run: bash scripts/prepare.sh
 
-      - name: Commit and start a build
+      - name: Open a pull request and start a build
         if: steps.track.outputs.changed == 'true'
+        env:
+          BRANCH: ${{ steps.track.outputs.branch }}
+          TITLE: ${{ steps.track.outputs.title }}
         run: |
+          set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "$BRANCH"
           git add upstream.json vendor patches/firefox
-          git commit -m "Update upstream: $(jq -r '"Zen " + .zen.tag + ", LibreWolf " + .librewolf' upstream.json)"
-          git push
-          gh workflow run build.yml -f publish=true
+          git commit -m "$TITLE"
+          git push origin "$BRANCH"
 
-      - name: Report patches that no longer apply
-        if: always() && steps.check.outcome == 'failure'
+          zen_repo=$(jq -r .zen.repo upstream.json)
+          zen=$(jq -r .zen.tag upstream.json)
+          firefox=$(jq -r .firefox upstream.json)
+          librewolf=$(jq -r .librewolf upstream.json)
+          {
+            echo "Moves the pins to Zen $zen (Firefox $firefox) and LibreWolf $librewolf. scripts/prepare.sh ran on these versions without errors."
+            echo
+            echo "- Zen release: https://github.com/$zen_repo/releases/tag/$zen"
+            echo "- LibreWolf release: https://codeberg.org/librewolf/source/releases/tag/$librewolf"
+            echo "- A build that does not publish was started on this branch: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/workflows/build.yml?query=branch%3A$BRANCH. It comments here when it ends."
+            echo
+            echo "Merge to approve the update, then publish it:"
+            echo
+            echo "    gh workflow run build.yml -R $GITHUB_REPOSITORY -f publish=true"
+            echo
+            echo "Close without merging to skip it. These versions are not proposed again."
+          } > pr-body.md
+
+          create() { gh pr create --base "$GITHUB_REF_NAME" --head "$BRANCH" --title "$TITLE" --body-file pr-body.md "$@"; }
+          url=$(create --assignee "$GITHUB_REPOSITORY_OWNER" || create) || {
+            echo "::error::Could not open the pull request. Check that Settings > Actions > General > Allow GitHub Actions to create and approve pull requests is on."
+            exit 1
+          }
+          number=${url##*/}
+          gh workflow run build.yml --ref "$BRANCH" -f publish=false
+
+          for old in $(gh pr list --state open --json number,headRefName --jq '.[] | select(.headRefName | startswith("upstream/")) | .number'); do
+            if [ "$old" != "$number" ]; then
+              gh pr close "$old" --delete-branch --comment "Superseded by #$number."
+            fi
+          done
+
+      - name: Report a failure
+        if: failure()
+        env:
+          PATCHES_FAILED: ${{ steps.check.outcome == 'failure' }}
         run: |
-          title="Rockfox patches do not apply to Zen $(jq -r .zen.tag upstream.json)"
+          set -euo pipefail
+          run_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          if [ "$PATCHES_FAILED" = true ]; then
+            title="Rockfox patches do not apply to Zen $(jq -r .zen.tag upstream.json)"
+            body="scripts/prepare.sh failed on the new upstream versions, so no pull request was opened: $run_url"
+          else
+            title="Upstream tracking failed"
+            body="A step of the Track upstream workflow failed: $run_url. If the log says GitHub Actions is not permitted to create pull requests, turn on Allow GitHub Actions to create and approve pull requests under Settings, Actions, General."
+          fi
           if [ -z "$(gh issue list --state open --search "\"$title\" in:title" --json number --jq '.[].number')" ]; then
-            gh issue create --title "$title" --body "scripts/prepare.sh failed on the new upstream versions: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+            gh issue create --title "$title" --body "$body" --assignee "$GITHUB_REPOSITORY_OWNER" ||
+              gh issue create --title "$title" --body "$body"
           fi

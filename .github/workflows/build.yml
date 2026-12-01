@@ -205,3 +205,22 @@ jobs:
           else
             gh release create "$VERSION" --target "$GITHUB_SHA" --title "Rockfox $VERSION" --notes-file notes.md out/*
           fi
+
+  report:
+    needs: linux
+    if: ${{ always() && startsWith(github.ref_name, 'upstream/') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      pull-requests: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      RESULT: ${{ needs.linux.result }}
+    steps:
+      - name: Tell the pull request how the build went
+        run: |
+          number=$(gh pr list --head "$GITHUB_REF_NAME" --state open --json number --jq '.[0].number // empty')
+          if [ -n "$number" ]; then
+            gh pr comment "$number" --body "The build on this branch finished: $RESULT. $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          fi

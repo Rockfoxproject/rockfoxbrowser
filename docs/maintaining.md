@@ -60,7 +60,23 @@ Keep a copy of `zen/build/signing/private_key.pem` and `cert.pem` outside your c
 
 ## Following upstream
 
-`track-upstream.yml` asks GitHub for the latest Zen release and Codeberg for the latest LibreWolf tag every six hours. On a change it refreshes the vendored files, runs `prepare.sh` as a dry check, commits the new pin and starts a build with publishing on. If the patches no longer apply it opens an issue and commits nothing. A failure to reach LibreWolf never blocks a Zen update.
+`track-upstream.yml` asks GitHub for the latest stable Zen release and Codeberg for the latest LibreWolf tag every six hours. Only stable versions count: Zen's latest release that is not a pre-release, and LibreWolf tags such as `160.0-1`. The pins never move backwards. Nothing is merged or released without you. On a change it:
+
+1. refreshes the vendored files and runs `prepare.sh` as a dry check;
+2. pushes a branch called `upstream/zen-<tag>-librewolf-<tag>` and opens a pull request assigned to the repository owner;
+3. starts a build that does not publish on that branch, and comments on the pull request when it ends.
+
+Merge the pull request to approve the update, then publish it:
+
+```
+gh workflow run build.yml -R Rockfoxproject/rockfoxbrowser -f publish=true
+```
+
+Close the pull request without merging to skip an update. The same versions are not proposed again. A newer release closes the older open pull request.
+
+If the patches no longer apply, or any step of the workflow fails, it opens an issue assigned to the repository owner and no pull request. A failure to reach LibreWolf never blocks a Zen update.
+
+Turn on Allow GitHub Actions to create and approve pull requests under Settings, Actions, General, or the workflow cannot open pull requests.
 
 It is disabled for now. Enable it once a release has been tested:
 
