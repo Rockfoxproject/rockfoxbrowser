@@ -13,7 +13,7 @@ Rockfox is a Linux browser that puts LibreWolf's privacy hardening inside Zen Br
 ## Why you'll like it
 
 - **Zen's design.** Vertical tabs, Spaces, split view, Glance and a clean, minimal look.
-- **LibreWolf's privacy.** 340 privacy and hardening settings applied, plus 6 patches to Firefox's own source code.
+- **LibreWolf's privacy.** 340 privacy and hardening settings applied, plus 7 patches to Firefox's own source code.
 - **Telemetry off at the source.** It is turned off when the browser is compiled, not just in the settings.
 - **Tracking blocked.** Strict content blocking and fingerprinting protection, with no prefetching or speculative connections behind your back.
 - **Made for every day.** WebGL is on, the password manager works, your tabs and logins survive a restart, and the Fire button wipes everything in one click when you want a clean slate.
@@ -25,7 +25,7 @@ Rockfox is a Linux browser that puts LibreWolf's privacy hardening inside Zen Br
 | | |
 | --- | --- |
 | **340** | LibreWolf privacy and hardening settings applied |
-| **13** | patches applied: 6 from LibreWolf to Firefox's source, 7 of our own on top of Zen |
+| **14** | patches applied: 7 to Firefox's source (6 from LibreWolf, 1 of our own), 7 of our own on top of Zen |
 
 ## Privacy, in practice
 
@@ -33,6 +33,7 @@ Rockfox is a Linux browser that puts LibreWolf's privacy hardening inside Zen Br
 - No Safe Browsing lookups, so the sites you visit are not checked against Google's lists.
 - No captive portal or connectivity checks, and no search engine or region updates.
 - No link prefetching or speculative connections.
+- Hovering over a tab does not make the browser look up that site's address. Firefox normally does this to open tabs faster, and Rockfox leaves it out.
 - Location lookups go to [BeaconDB](https://beacondb.net), not to Google.
 - OpenH264 and Widevine are off until you want them.
 - A lighter fingerprinting protection that keeps websites working.
@@ -46,8 +47,10 @@ There is no release yet. When there is one, download the `.tar.xz` from [Release
 - Rockfox is an early pre-release and has had no independent security review.
 - Safe Browsing is off, as in LibreWolf. That keeps your browsing away from Google, and it also means no warning for known phishing and malware sites.
 - Syncing Spaces is the only sync. It uses a Firefox account, so your browser talks to Mozilla's servers if you sign in.
-- Not tested yet: a measured list of the network requests a fresh profile makes, automatic updates from one release to the next, DRM video such as Netflix, and Spaces sync.
-- Not there yet: importing a profile from Zen or Firefox, a bundled ad blocker and aarch64. Some interface text may still say "Zen".
+- uBlock Origin is installed on first run from Mozilla's add-ons site (addons.mozilla.org). It is not bundled, and it downloads its own filter lists.
+- The network activity of a short session was measured; see [Network activity](#network-activity) at the end. Tasks that run less often, such as once a day, may contact other servers.
+- Not tested yet: automatic updates from one release to the next, DRM video such as Netflix, and Spaces sync.
+- Not there yet: importing a profile from Zen or Firefox, and aarch64. Some interface text may still say "Zen".
 
 ## Build it, report a problem
 
@@ -62,3 +65,19 @@ Rockfox exists thanks to the [Zen Browser](https://github.com/zen-browser/deskto
 Rockfox is an independent project. It is not affiliated with or endorsed by Zen Browser, LibreWolf or Mozilla. Firefox is a trademark of the Mozilla Foundation.
 
 Mozilla Public License 2.0, the same as Zen and Firefox. See [`LICENSE`](LICENSE).
+
+## Network activity
+
+Measured on 1 December 2026 with a development build (Zen 1.24.3b, Firefox 160.0.1), by logging every connection and every address lookup during a short session on a profile that had been used before. These are the only servers it contacted:
+
+| Server | What for |
+| --- | --- |
+| `firefox.settings.services.mozilla.com`, `firefox-settings-attachments.cdn.mozilla.net`, `content-signature-2.cdn.mozilla.net` | Mozilla's Remote Settings, which keeps lists such as tracking protection and certificate revocation up to date, and the signatures that check them |
+| `push.services.mozilla.com` | Mozilla's push service, used by websites that send notifications. Left on, as in Firefox |
+| `github.com` | Rockfox's own update check: a request for a small signed file in this repository's releases |
+| `versioncheck-bg.addons.mozilla.org` | Update check for installed add-ons, which means uBlock Origin |
+| `ublockorigin.pages.dev`, `curbengh.github.io`, `easylist-downloads.adblockplus.org` | uBlock Origin's filter lists, downloaded from the servers of the lists' publishers |
+
+On the very first run it also downloads uBlock Origin from `addons.mozilla.org`.
+
+Not contacted in the session: Mozilla's telemetry servers, Google, Mozilla's own update server for the browser, and the sites behind two Essential tabs (Discord and GitHub) that were only hovered over. The request to `github.com` above is the update check, not the tab.
