@@ -78,6 +78,4 @@ Measured on 1 December 2026 with a development build (Zen 1.24.3b, Firefox 160.0
 | `versioncheck-bg.addons.mozilla.org` | Update check for installed add-ons, which means uBlock Origin |
 | `ublockorigin.pages.dev`, `curbengh.github.io`, `easylist-downloads.adblockplus.org` | uBlock Origin's filter lists, downloaded from the servers of the lists' publishers |
 
-On the very first run it also downloads uBlock Origin from `addons.mozilla.org`.
-
-Not contacted in the session: Mozilla's telemetry servers, Google, Mozilla's own update server for the browser, and the sites behind two Essential tabs (Discord and GitHub) that were only hovered over. The request to `github.com` above is the update check, not the tab.
+On the very first run it also installs uBlock Origin from `addons.mozilla.org`, and uBlock Origin then downloads its first lists and data: most of the lists are served through `cdn.jsdelivr.net`, Peter Lowe's list of ad and tracking servers comes from `pgl.yoyo.org`, and the public suffix list from `publicsuffix.org`.
