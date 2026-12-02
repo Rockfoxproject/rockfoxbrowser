@@ -28,8 +28,13 @@ while read -r name mode; do
     case $name in
       disable-data-reporting-at-compile-time.patch)
         # Every Glean ping has to follow the data reporting setting
-        find "$engine" -path "$engine/.git" -prune -o -type f -name '*.yaml' \
-          -exec sed -i 's/follows_collection_enabled: false/follows_collection_enabled: true/' {} +
+        changed=0
+        while IFS= read -r -d '' file; do
+          sed -i 's/follows_collection_enabled: false/follows_collection_enabled: true/' "$file"
+          changed=1
+        done < <(find "$engine" -path "$engine/.git" -prune -o -type f -name '*.yaml' \
+          -exec grep -lZ 'follows_collection_enabled: false' {} +)
+        [[ $changed == 1 ]] || { echo "FAILED  $name (no Glean ping to change)" >&2; exit 1; }
         ;;
     esac
     echo "applied $name"

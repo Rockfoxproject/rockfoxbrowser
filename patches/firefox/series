@@ -1,8 +1,8 @@
-# name<SPACE>required|optional. The first six are from LibreWolf 160.0-1, rockfox-* are our own; optional ones are skipped when they no longer apply.
-eme-enable.patch optional
-clear-alt-svc.patch optional
-disable-data-reporting-at-compile-time.patch optional
-remove-pingsender.patch optional
-rs-blocker.patch optional
-remove-openai.patch optional
-rockfox-no-tab-hover-connect.patch optional
+# name<SPACE>required|optional. The first six are from LibreWolf 160.0-1, rockfox-* are our own. A required patch that no longer applies stops the build; an optional one is skipped.
+eme-enable.patch required
+clear-alt-svc.patch required
+disable-data-reporting-at-compile-time.patch required
+remove-pingsender.patch required
+rs-blocker.patch required
+remove-openai.patch required
+rockfox-no-tab-hover-connect.patch required

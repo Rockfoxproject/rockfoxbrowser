@@ -19,7 +19,7 @@ This repository does not contain Zen's source. `scripts/prepare.sh` clones Zen a
 
 Preferences are layered. Zen's own value wins when both define a name. LibreWolf fills the gaps. `overlay/prefs/rockfox/overrides.yaml` wins over both.
 
-Every patch in `patches/firefox/series` is optional. One that stops applying is skipped and listed in the release notes instead of failing the build. `track_upstream.py` refreshes the LibreWolf ones and leaves the `rockfox-*` ones alone. After each patch the script also updates the checksums of any vendored Rust crate the patch touched, because cargo rejects the crate otherwise, and makes every Glean ping follow the data reporting setting.
+Every patch in `patches/firefox/series` is required: one that stops applying fails the build, so an update never ships without a protection. Only a build can tell, right after it downloads Firefox, so a pull request from the tracker shows the problem as a failed build. Marking a patch `optional` makes the script skip it and list it in the release notes, which is not what a protection should do. `track_upstream.py` refreshes the LibreWolf ones and leaves the `rockfox-*` ones alone. After each patch the script also updates the checksums of any vendored Rust crate the patch touched, because cargo rejects the crate otherwise. After the data reporting patch it makes every Glean ping follow the data reporting setting, and fails if there is no ping to change.
 
 Versions look like `1.24.3b-rf1`: the Zen tag plus the Rockfox revision, which restarts at 1 with every new Zen tag.
 
