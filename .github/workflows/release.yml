@@ -1,0 +1,40 @@
+name: Release after a merge
+
+on:
+  push:
+    branches: [main]
+    paths: [upstream.json]
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: write
+      contents: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+
+      - name: Start the build that publishes
+        run: |
+          set -euo pipefail
+          version=$(jq -r '.zen.tag + "-rf" + (.revision | tostring)' upstream.json)
+          if [ -z "$(gh release list --limit 1 --json tagName --jq '.[].tagName')" ]; then
+            echo "No release exists yet, so the first one is published by hand: gh workflow run build.yml -f publish=true"
+            exit 0
+          fi
+          if gh release view "$version" > /dev/null 2>&1; then
+            echo "Release $version already exists, nothing to publish."
+            exit 0
+          fi
+          gh workflow run build.yml --ref "$GITHUB_REF_NAME" -f publish=true
+          echo "Started the build that publishes $version."

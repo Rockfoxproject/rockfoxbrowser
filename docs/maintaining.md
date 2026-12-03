@@ -15,7 +15,7 @@ This repository does not contain Zen's source. `scripts/prepare.sh` clones Zen a
 | `vendor/librewolf/` | LibreWolf's `librewolf.cfg`, converted into Zen-style preferences at build time |
 | `signing/public_key.der` | Public certificate of the update signing key, built into the updater |
 | `scripts/` | `prepare.sh`, `apply_firefox_patches.sh`, `lw_prefs.py`, `branding.sh`, `track_upstream.py`, `gen_signing_key.sh` |
-| `.github/workflows/` | `build.yml` builds and publishes, `track-upstream.yml` follows upstream |
+| `.github/workflows/` | `build.yml` builds and publishes, `track-upstream.yml` follows upstream, `release.yml` publishes after a merge |
 
 Preferences are layered. Zen's own value wins when both define a name. LibreWolf fills the gaps. `overlay/prefs/rockfox/overrides.yaml` wins over both.
 
@@ -29,7 +29,7 @@ Versions look like `1.24.3b-rf1`: the Zen tag plus the Rockfox revision, which r
 gh workflow run build.yml
 ```
 
-Add `-f publish=true` to publish a release when the build succeeds. A build takes about 1 h 50 min on a standard GitHub runner, well inside the six hour job limit. If that ever stops being true, set the repository variable `ROCKFOX_RUNNER` to the label of a larger runner.
+Add `-f publish=true` to publish a release when the build succeeds. A build that publishes stops early when the signing key is missing. A build takes about 1 h 50 min on a standard GitHub runner, well inside the six hour job limit. If that ever stops being true, set the repository variable `ROCKFOX_RUNNER` to the label of a larger runner.
 
 The build saves its results as three artifacts:
 
@@ -66,11 +66,9 @@ Keep a copy of `zen/build/signing/private_key.pem` and `cert.pem` outside your c
 2. pushes a branch called `upstream/zen-<tag>-librewolf-<tag>` and opens a pull request assigned to the repository owner;
 3. starts a build that does not publish on that branch, and comments on the pull request when it ends.
 
-Merge the pull request to approve the update, then publish it:
+Merging the pull request is the approval. `release.yml` sees `upstream.json` change on `main` and starts a build that publishes, which takes about two hours. The comment on the pull request says whether the test build passed, so merge when it did. If the publishing build fails, it opens an issue assigned to the repository owner. Fix the cause and publish again with `gh workflow run build.yml -R Rockfoxproject/rockfoxbrowser -f publish=true`.
 
-```
-gh workflow run build.yml -R Rockfoxproject/rockfoxbrowser -f publish=true
-```
+`release.yml` does nothing while the repository has no release, so the first one is published by hand with that same command. It also does nothing when the release for the version already exists. To pause automatic publishing, run `gh workflow disable release.yml -R Rockfoxproject/rockfoxbrowser`.
 
 Close the pull request without merging to skip an update. The same versions are not proposed again. A newer release closes the older open pull request.
 

@@ -62,9 +62,7 @@ jobs:
             echo "- LibreWolf release: https://codeberg.org/librewolf/source/releases/tag/$librewolf"
             echo "- A build that does not publish was started on this branch: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/workflows/build.yml?query=branch%3A$BRANCH. It comments here when it ends."
             echo
-            echo "Merge to approve the update, then publish it:"
-            echo
-            echo "    gh workflow run build.yml -R $GITHUB_REPOSITORY -f publish=true"
+            echo "Merge to approve the update, once the comment says the build passed. A build that publishes the release then starts by itself and takes about two hours. If it fails, an issue is opened."
             echo
             echo "Close without merging to skip it. These versions are not proposed again."
           } > pr-body.md

@@ -12,7 +12,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: build
+  group: build-${{ inputs.publish && 'publish' || 'test' }}
   cancel-in-progress: false
 
 jobs:
@@ -100,6 +100,7 @@ jobs:
         env:
           ZEN_SIGNING_CERT_PEM_BASE64: ${{ secrets.ZEN_SIGNING_CERT_PEM_BASE64 }}
           ZEN_SIGNING_PRIVATE_KEY_PEM_BASE64: ${{ secrets.ZEN_SIGNING_PRIVATE_KEY_PEM_BASE64 }}
+          PUBLISH: ${{ inputs.publish }}
         run: |
           set -euo pipefail
           if [ -f ../signing/public_key.der ] && [ -n "$ZEN_SIGNING_CERT_PEM_BASE64" ] && [ -n "$ZEN_SIGNING_PRIVATE_KEY_PEM_BASE64" ]; then
@@ -110,6 +111,9 @@ jobs:
                 <(base64 -d <<< "$ZEN_SIGNING_PRIVATE_KEY_PEM_BASE64" | openssl pkey -pubout) ||
               { echo "::error::The private key secret does not belong to the certificate secret"; exit 1; }
             echo "SIGNED=true" >> "$GITHUB_ENV"
+          elif [ "$PUBLISH" = true ]; then
+            echo "::error::No signing key is set up, so this build cannot be published"
+            exit 1
           else
             echo "::warning::No signing key is set up, so this build uses a throwaway key and cannot be published"
             bash scripts/mar_sign.sh -g
@@ -188,7 +192,7 @@ jobs:
           retention-days: 14
 
       - name: Publish the release
-        if: ${{ inputs.publish && env.SIGNED == 'true' }}
+        if: ${{ inputs.publish }}
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -208,10 +212,11 @@ jobs:
 
   report:
     needs: linux
-    if: ${{ always() && startsWith(github.ref_name, 'upstream/') }}
+    if: ${{ always() && (startsWith(github.ref_name, 'upstream/') || inputs.publish) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
+      issues: write
       pull-requests: write
     env:
       GH_TOKEN: ${{ github.token }}
@@ -219,8 +224,29 @@ jobs:
       RESULT: ${{ needs.linux.result }}
     steps:
       - name: Tell the pull request how the build went
+        if: ${{ startsWith(github.ref_name, 'upstream/') }}
         run: |
           number=$(gh pr list --head "$GITHUB_REF_NAME" --state open --json number --jq '.[0].number // empty')
+          [ -n "$number" ] || exit 0
+          run_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          if [ "$RESULT" = success ]; then
+            body="The build passed: $run_url. Merge to approve the update. A build that publishes the release then starts by itself."
+          else
+            body="The build finished with the result $RESULT: $run_url. Do not merge this pull request."
+          fi
+          gh pr comment "$number" --body "$body"
+
+      - name: Open an issue when a release build fails
+        if: ${{ inputs.publish && needs.linux.result != 'success' }}
+        run: |
+          set -euo pipefail
+          title="The build that publishes a release failed"
+          run_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          body="The build finished with the result $RESULT: $run_url. Fix the cause, then publish again: gh workflow run build.yml -R $GITHUB_REPOSITORY -f publish=true"
+          number=$(gh issue list --state open --search "\"$title\" in:title" --json number --jq '.[0].number // empty')
           if [ -n "$number" ]; then
-            gh pr comment "$number" --body "The build on this branch finished: $RESULT. $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+            gh issue comment "$number" --body "$body"
+          else
+            gh issue create --title "$title" --body "$body" --assignee "$GITHUB_REPOSITORY_OWNER" ||
+              gh issue create --title "$title" --body "$body"
           fi
