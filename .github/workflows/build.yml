@@ -67,6 +67,9 @@ jobs:
       - name: Set the version
         run: echo "VERSION=$(jq -r '.zen.tag + "-rf" + (.revision | tostring)' upstream.json)" >> "$GITHUB_ENV"
 
+      - name: Fix the build ID
+        run: echo "MOZ_BUILD_DATE=$(date -u +%Y%m%d%H%M%S)" >> "$GITHUB_ENV"
+
       - name: Download Firefox and import the sources
         working-directory: zen
         run: |
@@ -147,6 +150,19 @@ jobs:
           cp -a dist/update ../unsigned/update
           mv dist/output.mar linux.mar/linux.mar
           cp -a dist/update/. linux_update_manifest_x86_64/
+
+      - name: Check that the build IDs agree
+        run: |
+          set -euo pipefail
+          tarball=out/rockfox.linux-x86_64.tar.xz
+          manifest=$(find zen/linux_update_manifest_x86_64 -type f -name update.xml | sort | sed -n 1p)
+          ini=$(tar -xOf "$tarball" rockfox/application.ini | sed -n 's/^BuildID=//p')
+          updated=$(grep -oP 'buildID="\K[^"]+' "$manifest")
+          compiled=$(tar -xOf "$tarball" rockfox/libxul.so | grep -acF "$MOZ_BUILD_DATE" || true)
+          if [ "$ini" != "$MOZ_BUILD_DATE" ] || [ "$updated" != "$MOZ_BUILD_DATE" ] || [ "$compiled" -eq 0 ]; then
+            echo "::error::The build IDs differ, the browser would offer the same update again and again. Expected $MOZ_BUILD_DATE, application.ini has $ini, the update manifest has $updated, libxul.so contains it $compiled times."
+            exit 1
+          fi
 
       - name: Upload the browser
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7

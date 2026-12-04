@@ -29,7 +29,7 @@ Versions look like `1.24.3b-rf1`: the Zen tag plus the Rockfox revision, which r
 gh workflow run build.yml
 ```
 
-Add `-f publish=true` to publish a release when the build succeeds. A build that publishes stops early when the signing key is missing. A build takes about 1 h 50 min on a standard GitHub runner, well inside the six hour job limit. If that ever stops being true, set the repository variable `ROCKFOX_RUNNER` to the label of a larger runner.
+Add `-f publish=true` to publish a release when the build succeeds. A build that publishes stops early when the signing key is missing. The build fixes one build ID at the start and fails before anything is uploaded if the browser, the packaged files and the update manifest disagree about it, because the updater would then offer the same release again and again. A build takes about 1 h 50 min on a standard GitHub runner, well inside the six hour job limit. If that ever stops being true, set the repository variable `ROCKFOX_RUNNER` to the label of a larger runner.
 
 The build saves its results as three artifacts:
 
