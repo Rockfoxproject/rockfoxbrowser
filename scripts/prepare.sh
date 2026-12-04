@@ -16,8 +16,9 @@ zen_tag=$(jq -r .zen.tag upstream.json)
 rm -rf zen
 git clone --quiet --depth 1 --recurse-submodules --shallow-submodules --branch "$zen_tag" "https://github.com/$zen_repo.git" zen
 
+# Minimal context keeps a patch working when Zen moves the lines around it
 for patch in patches/zen/*.patch; do
-  git -C zen apply "$root/$patch"
+  git -C zen apply --unidiff-zero -C1 "$root/$patch"
 done
 
 while IFS=$'\t' read -r file old new; do

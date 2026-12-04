@@ -55,22 +55,13 @@ diff --git a/src/zen/settings/ZenSettingsWindow.mjs b/src/zen/settings/ZenSettin
 index 77fda0d..50daa61 100644
 --- a/src/zen/settings/ZenSettingsWindow.mjs
 +++ b/src/zen/settings/ZenSettingsWindow.mjs
-@@ -19,7 +19,6 @@ ChromeUtils.defineESModuleGetters(lazy, {
- 
- const kDefaultPane = "general";
- const kSchemePref = "zen.view.window.scheme";
+@@ -22,4 +22,3 @@ ChromeUtils.defineESModuleGetters(lazy, {
 -const kDonateURL = "https://www.zen-browser.app/donate";
  const kSubDialogStyleSheets = [
    "chrome://browser/skin/preferences/dialog.css",
    "chrome://browser/skin/preferences/preferences.css",
-@@ -374,7 +373,6 @@ class nsZenSettingsWindow {
-       "open-mods": () => leaveFor("paneZenMarketplace"),
-       "open-more-settings": () => leaveFor("paneGeneral"),
-       "open-about": () => window.openAboutDialog(),
+@@ -377 +375,0 @@ class nsZenSettingsWindow {
 -      "open-donate": () => window.openTrustedLinkIn(kDonateURL, "tab"),
-       "open-privacy-settings": () => window.openPreferences("panePrivacy"),
-       "open-sync-settings": () => window.openPreferences("paneSync"),
-       "clear-data": () => lazy.Sanitizer.showUI(window),
 diff --git a/src/zen/settings/sidebar.inc.xhtml b/src/zen/settings/sidebar.inc.xhtml
 index 85653b4..52e1367 100644
 --- a/src/zen/settings/sidebar.inc.xhtml

@@ -33,7 +33,7 @@ diff --git a/src/zen/common/sys/ZenActorsManager.sys.mjs b/src/zen/common/sys/Ze
 index 731c383..2d24282 100644
 --- a/src/zen/common/sys/ZenActorsManager.sys.mjs
 +++ b/src/zen/common/sys/ZenActorsManager.sys.mjs
-@@ -30,10 +30,7 @@ let JSWINDOWACTORS = {
+@@ -30,8 +30,5 @@ let JSWINDOWACTORS = {
        },
      },
      safeForUntrustedWebProcess: true,
@@ -43,8 +43,6 @@ index 731c383..2d24282 100644
 -    ],
 +    matches: ["about:preferences"],
    },
-   ZenGlance: {
-     parent: {
 diff --git a/src/zen/mods/ZenMods.mjs b/src/zen/mods/ZenMods.mjs
 index 0df9646..9d7a565 100644
 --- a/src/zen/mods/ZenMods.mjs
