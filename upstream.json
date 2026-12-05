@@ -1,10 +1,10 @@
 {
   "zen": {
     "repo": "zen-browser/desktop",
-    "tag": "1.24.3b",
-    "commit": "300f9292ddbaaebf24626b4a7451e5426a11d3d8"
+    "tag": "1.25.1b",
+    "commit": "69ff0aef858708985612a257b8c15a7615648e19"
   },
-  "firefox": "160.0.1",
-  "librewolf": "160.0-1",
-  "revision": 2
+  "firefox": "161.0.1",
+  "librewolf": "161.0.1-1",
+  "revision": 1
 }
