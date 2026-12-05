@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Fetch Zen at the pinned tag and turn it into the Rockfox source tree in ./zen.
+# Fetch Zen at the pinned commit and turn it into the Rockfox source tree in ./zen.
 set -euo pipefail
 
 root=$(cd "$(dirname "$0")/.." && pwd)
@@ -12,9 +12,15 @@ update_url=${ROCKFOX_UPDATE_URL:-github.com/$repo/releases/latest/download/updat
 
 zen_repo=$(jq -r .zen.repo upstream.json)
 zen_tag=$(jq -r .zen.tag upstream.json)
+zen_commit=$(jq -er .zen.commit upstream.json) || { echo "upstream.json has no zen.commit." >&2; exit 1; }
 
 rm -rf zen
-git clone --quiet --depth 1 --recurse-submodules --shallow-submodules --branch "$zen_tag" "https://github.com/$zen_repo.git" zen
+git init --quiet zen
+git -C zen remote add origin "https://github.com/$zen_repo.git"
+git -C zen fetch --quiet --depth 1 origin "$zen_commit"
+git -C zen checkout --quiet --detach FETCH_HEAD
+git -C zen tag "$zen_tag"
+git -C zen submodule update --quiet --init --recursive --depth 1
 
 # Minimal context keeps a patch working when Zen moves the lines around it
 for patch in patches/zen/*.patch; do

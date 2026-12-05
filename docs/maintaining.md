@@ -4,11 +4,11 @@ How the build works and how to run it. For what the browser is and does, see the
 
 ## How a build works
 
-This repository does not contain Zen's source. `scripts/prepare.sh` clones Zen at the tag pinned in `upstream.json`, applies `patches/zen/`, fills in the identity strings from `replacements.tsv`, copies `overlay/` over the tree, turns LibreWolf's `librewolf.cfg` into Zen-style preferences and installs the update signing certificate. After Zen has imported Firefox's source, `scripts/apply_firefox_patches.sh` applies the LibreWolf patches. Then Zen's own build and packaging scripts run.
+This repository does not contain Zen's source. `scripts/prepare.sh` fetches Zen at the commit pinned in `upstream.json`, applies `patches/zen/`, fills in the identity strings from `replacements.tsv`, copies `overlay/` over the tree, turns LibreWolf's `librewolf.cfg` into Zen-style preferences and installs the update signing certificate. After Zen has imported Firefox's source, `scripts/apply_firefox_patches.sh` applies the LibreWolf patches. Then Zen's own build and packaging scripts run.
 
 | Path | What it is |
 | --- | --- |
-| `upstream.json` | Pinned Zen tag, Firefox and LibreWolf versions, Rockfox revision |
+| `upstream.json` | Pinned Zen tag and commit, Firefox and LibreWolf versions, Rockfox revision |
 | `patches/zen/` | Patches applied to Zen's source, plus `replacements.tsv` for identity strings |
 | `patches/firefox/` | Patches applied to Firefox after Zen's import: LibreWolf's, plus our own named `rockfox-*` |
 | `overlay/` | Files copied over Zen's tree: preference overrides and branding |
@@ -62,10 +62,10 @@ Keep a copy of `zen/build/signing/private_key.pem` and `cert.pem` outside your c
 
 ## Following upstream
 
-`track-upstream.yml` asks GitHub for the latest stable Zen release and Codeberg for the latest LibreWolf tag every six hours. Only stable versions count: Zen's latest release that is not a pre-release, and LibreWolf tags such as `160.0-1`. The pins never move backwards. Nothing is merged or released without you. On a change it:
+`track-upstream.yml` asks GitHub for the latest stable Zen release and Codeberg for the latest LibreWolf tag every six hours. Zen's release tags can point at its dev branch, ahead of the stable branch that releases are built from, with patches for a Firefox beta. When the tag's own `surfer.json` targets a Firefox beta, the tracker pins the newest stable-branch commit inside the tag, and `zen.commit` in `upstream.json` records it. Only stable versions count: Zen's latest release that is not a pre-release, and LibreWolf tags such as `160.0-1`. The pins never move backwards. Nothing is merged or released without you. On a change it:
 
 1. refreshes the vendored files and runs `prepare.sh` as a dry check;
-2. pushes a branch called `upstream/zen-<tag>-librewolf-<tag>` and opens a pull request assigned to the repository owner;
+2. pushes a branch called `upstream/zen-<tag>-<commit>-librewolf-<tag>` and opens a pull request assigned to the repository owner;
 3. starts a build that does not publish on that branch, and comments on the pull request when it ends.
 
 Merging the pull request is the approval. `release.yml` sees `upstream.json` change on `main` and starts a build that publishes, which takes about two hours. The comment on the pull request says whether the test build passed, so merge when it did. If the publishing build fails, it opens an issue assigned to the repository owner. Fix the cause and publish again with `gh workflow run build.yml -R Rockfoxproject/rockfoxbrowser -f publish=true`.

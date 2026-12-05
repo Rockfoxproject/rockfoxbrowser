@@ -1,4 +1,4 @@
-# name<SPACE>required|optional. The first six are from LibreWolf 160.0-1, rockfox-* are our own. A required patch that no longer applies stops the build; an optional one is skipped.
+# name<SPACE>required|optional. The first six are LibreWolf's, rockfox-* are our own. A required patch that no longer applies stops the build; an optional one is skipped.
 eme-enable.patch required
 clear-alt-svc.patch required
 disable-data-reporting-at-compile-time.patch required

@@ -53,12 +53,14 @@ jobs:
 
           zen_repo=$(jq -r .zen.repo upstream.json)
           zen=$(jq -r .zen.tag upstream.json)
+          zen_commit=$(jq -r .zen.commit upstream.json)
           firefox=$(jq -r .firefox upstream.json)
           librewolf=$(jq -r .librewolf upstream.json)
           {
             echo "Moves the pins to Zen $zen (Firefox $firefox) and LibreWolf $librewolf. scripts/prepare.sh ran on these versions without errors."
             echo
             echo "- Zen release: https://github.com/$zen_repo/releases/tag/$zen"
+            echo "- Zen source: https://github.com/$zen_repo/commit/$zen_commit"
             echo "- LibreWolf release: https://codeberg.org/librewolf/source/releases/tag/$librewolf"
             echo "- A build that does not publish was started on this branch: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/workflows/build.yml?query=branch%3A$BRANCH. It comments here when it ends."
             echo

@@ -11,7 +11,6 @@ import shutil
 import subprocess
 import tempfile
 import time
-import urllib.request
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -47,24 +46,45 @@ def latest_zen(repo):
     return tag
 
 
-def firefox_version(repo, tag):
-    url = f"https://raw.githubusercontent.com/{repo}/{tag}/surfer.json"
+def surfer_version(git, commit):
+    return json.loads(git("show", f"{commit}:surfer.json"))["version"]
 
-    def fetch():
-        with urllib.request.urlopen(url, timeout=30) as response:
-            return json.load(response)["version"]["version"]
 
-    return retry(fetch)
+def zen_source(repo, tag):
+    """Return the commit to build and the Firefox it targets.
+
+    A release tag can sit on Zen's dev branch, ahead of the stable branch that releases are
+    built from, with patches for a Firefox beta. Then the newest stable commit inside the tag
+    is used instead.
+    """
+    with tempfile.TemporaryDirectory() as tmp:
+
+        def git(*args):
+            return output(["git", "-C", tmp, *args])
+
+        git("init", "--quiet")
+        git("remote", "add", "origin", f"https://github.com/{repo}.git")
+        git("fetch", "--quiet", "--filter=blob:none", "--no-tags", "origin",
+            "+refs/heads/stable:refs/remotes/origin/stable", f"+refs/tags/{tag}:refs/tags/{tag}")
+        commit = git("rev-parse", f"refs/tags/{tag}^{{commit}}")
+        version = surfer_version(git, commit)
+        if version["version"] != version["candidate"]:
+            commit = git("merge-base", commit, "refs/remotes/origin/stable")
+            version = surfer_version(git, commit)
+        if version["version"] != version["candidate"]:
+            raise ValueError(f"Zen {tag} has no commit that targets a stable Firefox")
+        return commit, version["version"]
 
 
 def newest_zen(pins):
-    repo, current = pins["zen"]["repo"], pins["zen"]["tag"]
-    tag = latest_zen(repo)
-    if version_key(tag) <= version_key(current):
-        if tag != current:
-            print(f"::warning::{repo} latest release {tag} is older than {current}, keeping {current}")
-        return current, pins["firefox"]
-    return tag, firefox_version(repo, tag)
+    zen = pins["zen"]
+    tag = latest_zen(zen["repo"])
+    if version_key(tag) <= version_key(zen["tag"]):
+        if tag != zen["tag"]:
+            print(f"::warning::{zen['repo']} latest release {tag} is older than {zen['tag']}, keeping {zen['tag']}")
+        return zen["tag"], zen["commit"], pins["firefox"]
+    commit, firefox = zen_source(zen["repo"], tag)
+    return tag, commit, firefox
 
 
 def latest_librewolf(max_major):
@@ -137,14 +157,14 @@ def finish(**values):
 def main():
     pins = json.loads(PINS.read_text())
     current_zen, current_librewolf = pins["zen"]["tag"], pins["librewolf"]
-    zen_tag, firefox = newest_zen(pins)
+    zen_tag, zen_commit, firefox = newest_zen(pins)
     librewolf = newest_librewolf(current_librewolf, int(firefox.split(".")[0]))
 
     while True:
         zen_moved = zen_tag != current_zen
         if not zen_moved and librewolf == current_librewolf:
             return finish(changed="false")
-        branch = f"upstream/zen-{zen_tag}-librewolf-{librewolf}"
+        branch = f"upstream/zen-{zen_tag}-{zen_commit[:7]}-librewolf-{librewolf}"
         if proposed(branch):
             print(f"{branch} was already proposed")
             return finish(changed="false")
@@ -153,6 +173,7 @@ def main():
         librewolf = current_librewolf
 
     pins["zen"]["tag"] = zen_tag
+    pins["zen"]["commit"] = zen_commit
     pins["firefox"] = firefox
     pins["librewolf"] = librewolf
     pins["revision"] = 1 if zen_moved else pins["revision"] + 1
