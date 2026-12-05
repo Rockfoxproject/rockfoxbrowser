@@ -3,18 +3,20 @@ Do not prepare a connection when hovering an unloaded tab
 Hovering an unloaded tab, such as an Essential, made Firefox prepare a
 connection to its site. Speculative connections are off, but with ECH enabled
 the host was still looked up in DNS first.
+
+The function is emptied instead of its call being removed, because the call
+is spelled differently in Firefox 160 and 161.
 ---
-diff --git a/browser/components/tabbrowser/content/tab.mjs b/browser/components/tabbrowser/content/tab.mjs
-index 124d231..d12ada4 100644
---- a/browser/components/tabbrowser/content/tab.mjs
-+++ b/browser/components/tabbrowser/content/tab.mjs
-@@ -886,9 +886,6 @@ export class MozTabbrowserTab extends MozElements.MozTab {
-       this.linkedBrowser.unselectedTabHover(true);
-     }
- 
--    // Prepare connection to host beforehand.
--    SessionStore.speculativeConnectOnTabHover(this);
--
-     this.dispatchEvent(new CustomEvent("TabHoverStart", { bubbles: true }));
- 
-     if (withoutPointerEvent) {
+diff --git a/browser/components/sessionstore/SessionStore.sys.mjs b/browser/components/sessionstore/SessionStore.sys.mjs
+index da2abe1..c74db08 100644
+--- a/browser/components/sessionstore/SessionStore.sys.mjs
++++ b/browser/components/sessionstore/SessionStore.sys.mjs
+@@ -6464,6 +6464,8 @@ class _SessionStore {
+    *        a tab to speculatively connect on mouse hover.
+    */
+   speculativeConnectOnTabHover(tab) {
++    // Rockfox: hovering a tab never prepares a connection.
++    return;
+     let tabState = TAB_LAZY_STATES.get(tab);
+     if (tabState && !tabState.connectionPrepared) {
+       let url = this.getLazyTabValue(tab, "url");
