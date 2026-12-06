@@ -13,7 +13,7 @@ Rockfox is a Linux browser that puts LibreWolf's privacy hardening inside Zen Br
 ## Why you'll like it
 
 - **Zen's design.** Vertical tabs, Spaces, split view, Glance and a clean, minimal look.
-- **LibreWolf's privacy.** 340 privacy and hardening settings applied, plus 7 patches to Firefox's own source code.
+- **LibreWolf's privacy.** 347 privacy and hardening settings applied, plus 7 patches to Firefox's own source code.
 - **Telemetry off at the source.** It is turned off when the browser is compiled, not just in the settings.
 - **Tracking blocked.** Strict content blocking and fingerprinting protection, with no prefetching or speculative connections behind your back.
 - **Made for every day.** WebGL is on, the password manager works, your tabs and logins survive a restart, and the Fire button wipes everything in one click when you want a clean slate.
@@ -24,7 +24,7 @@ Rockfox is a Linux browser that puts LibreWolf's privacy hardening inside Zen Br
 
 | | |
 | --- | --- |
-| **340** | LibreWolf privacy and hardening settings applied |
+| **347** | LibreWolf privacy and hardening settings applied |
 | **14** | patches applied: 7 to Firefox's source (6 from LibreWolf, 1 of our own), 7 of our own on top of Zen |
 
 ## Privacy, in practice
