@@ -13,3 +13,4 @@ src/toolkit/moz-configure.patch	return "zen"	return "rockfox"
 src/zen/welcome/ZenWelcome.mjs	return _adBlocker === null;	return true;
 src/zen/welcome/ZenWelcome.mjs	fetchAdBlocker();	fetchAdBlocker().then(addon => addon && installAddons([addon]));
 tools/ffprefs/src/main.rs	if value.is_empty() ||	if value.parse::<i32>().is_err() && value != "true" && value != "false" ||
+prefs/zen/updates.yaml	value: true	value: false

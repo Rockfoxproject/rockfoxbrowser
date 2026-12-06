@@ -59,3 +59,37 @@
 # which would send version, build and OS details to aus5.mozilla.org.
 - name: extensions.systemAddon.update.enabled
   value: false
+
+# No links to Zen's website. The generated firefox-branding.js points them there and is
+# loaded after firefox.js, so a plain value would be replaced; a locked one is kept.
+- name: startup.homepage_override_url
+  value: ""
+  locked: true
+
+- name: startup.homepage_welcome_url
+  value: "about:blank"
+  locked: true
+
+- name: startup.homepage_welcome_url.additional
+  value: ""
+  locked: true
+
+- name: app.update.url.manual
+  value: ""
+  locked: true
+
+- name: app.update.url.details
+  value: ""
+  locked: true
+
+- name: app.releaseNotesURL
+  value: "about:blank"
+  locked: true
+
+- name: app.releaseNotesURL.aboutDialog
+  value: "about:blank"
+  locked: true
+
+- name: app.releaseNotesURL.prompt
+  value: "about:blank"
+  locked: true

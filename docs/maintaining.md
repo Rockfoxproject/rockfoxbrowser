@@ -4,7 +4,7 @@ How the build works and how to run it. For what the browser is and does, see the
 
 ## How a build works
 
-This repository does not contain Zen's source. `scripts/prepare.sh` fetches Zen at the commit pinned in `upstream.json`, applies `patches/zen/`, fills in the identity strings from `replacements.tsv`, copies `overlay/` over the tree, turns LibreWolf's `librewolf.cfg` into Zen-style preferences and installs the update signing certificate. After Zen has imported Firefox's source, `scripts/apply_firefox_patches.sh` applies the LibreWolf patches. Then Zen's own build and packaging scripts run.
+This repository does not contain Zen's source. `scripts/prepare.sh` fetches Zen at the commit pinned in `upstream.json`, applies `patches/zen/`, fills in the identity strings from `replacements.tsv`, names Rockfox in the interface text that says Zen, copies `overlay/` over the tree, turns LibreWolf's `librewolf.cfg` into Zen-style preferences and installs the update signing certificate. After Zen has imported Firefox's source, `scripts/apply_firefox_patches.sh` applies the LibreWolf patches. Then Zen's own build and packaging scripts run.
 
 | Path | What it is |
 | --- | --- |
@@ -14,12 +14,16 @@ This repository does not contain Zen's source. `scripts/prepare.sh` fetches Zen 
 | `overlay/` | Files copied over Zen's tree: preference overrides and branding |
 | `vendor/librewolf/` | LibreWolf's `librewolf.cfg`, converted into Zen-style preferences at build time |
 | `signing/public_key.der` | Public certificate of the update signing key, built into the updater |
-| `scripts/` | `prepare.sh`, `apply_firefox_patches.sh`, `lw_prefs.py`, `branding.sh`, `track_upstream.py`, `gen_signing_key.sh` |
+| `scripts/` | `prepare.sh`, `apply_firefox_patches.sh`, `lw_prefs.py`, `rebrand_strings.py`, `branding.sh`, `track_upstream.py`, `gen_signing_key.sh` |
 | `.github/workflows/` | `build.yml` builds and publishes, `track-upstream.yml` follows upstream, `release.yml` publishes after a merge |
 
 Patches to Zen are applied with `git apply --unidiff-zero -C1`, so they only need one line of context to match. A move of the lines around a change does not break them, a change to the lines they remove does.
 
-Preferences are layered. Zen's own value wins when both define a name. LibreWolf fills the gaps. `overlay/prefs/rockfox/overrides.yaml` wins over both.
+Preferences are layered. Zen's own value wins over LibreWolf's, which only fills the gaps, and `overlay/prefs/rockfox/overrides.yaml` wins over LibreWolf's and Firefox's. Do not define in `overrides.yaml` a name that Zen already defines: the tool that writes `firefox.js` keeps both lines in no fixed order. Change Zen's value with a row in `replacements.tsv` instead.
+
+Firefox loads `firefox-branding.js` after `firefox.js`, and the build tool generates it with links to Zen's website. A preference that has to beat it is `locked` in `overrides.yaml`, because a locked default is not replaced by a later file.
+
+`scripts/rebrand_strings.py` turns "Zen" into "Rockfox" in the interface strings that name the browser, picked by their Fluent id so that it works in every language. It prints a warning when Zen drops one of the ids.
 
 Every patch in `patches/firefox/series` is required: one that stops applying fails the build, so an update never ships without a protection. Only a build can tell, right after it downloads Firefox, so a pull request from the tracker shows the problem as a failed build. Marking a patch `optional` makes the script skip it and list it in the release notes, which is not what a protection should do. `track_upstream.py` refreshes the LibreWolf ones and leaves the `rockfox-*` ones alone. After each patch the script also updates the checksums of any vendored Rust crate the patch touched, because cargo rejects the crate otherwise. After the data reporting patch it makes every Glean ping follow the data reporting setting, and fails if there is no ping to change.
 

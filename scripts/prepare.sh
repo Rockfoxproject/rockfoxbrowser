@@ -41,6 +41,8 @@ open(path, "w").write(text.replace(os.environ["OLD"], os.environ["NEW"]))
 PY
 done < patches/zen/replacements.tsv
 
+python3 scripts/rebrand_strings.py zen/locales
+
 jq --arg repo "$repo" '
   .name = "Rockfox" | .vendor = "Rockfox" | .appId = "rockfox" | .binaryName = "rockfox"
   | .updateHostname = "github.com"
