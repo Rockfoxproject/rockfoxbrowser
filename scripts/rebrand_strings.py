@@ -42,12 +42,14 @@ def rebrand(text):
 def main(root):
     total, locales, in_english = 0, 0, set()
     for path in sorted(Path(root).glob("*/**/*.ftl")):
-        text = path.read_text(encoding="utf-8", newline="")
+        with open(path, encoding="utf-8", newline="") as source:
+            text = source.read()
         new, present, changed = rebrand(text)
         if path.relative_to(root).parts[0] == "en-US":
             in_english |= present
         if changed:
-            path.write_text(new, encoding="utf-8", newline="")
+            with open(path, "w", encoding="utf-8", newline="") as target:
+                target.write(new)
             total += changed
             locales += 1
     for missing in sorted(IDS - in_english):
