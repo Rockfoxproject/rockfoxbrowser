@@ -40,8 +40,21 @@ Rockfox is a Linux browser that puts LibreWolf's privacy hardening inside Zen Br
 
 ## Install
 
-There is no release yet. When there is one, download the `.tar.xz` from [Releases](https://github.com/Rockfoxproject/rockfoxbrowser/releases), extract it and run `rockfox`. A Flatpak is planned.
+Run this in a terminal. It installs Rockfox in your home folder and adds it to your application menu, with no root needed:
 
+```sh
+curl -fsSL https://raw.githubusercontent.com/Rockfoxproject/rockfoxbrowser/main/install.sh | sh
+```
+
+Rockfox updates itself. To remove it, run:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/Rockfoxproject/rockfoxbrowser/main/install.sh | sh -s -- --uninstall
+```
+
+Your profile in `~/.rockfox` is kept.
+
+Prefer to do it by hand? Download the `.tar.xz` from [Releases](https://github.com/Rockfoxproject/rockfoxbrowser/releases), extract it and run `rockfox`. A Flatpak is planned.
 ## Good to know
 
 - Rockfox is an early pre-release and has had no independent security review.
@@ -49,8 +62,6 @@ There is no release yet. When there is one, download the `.tar.xz` from [Release
 - Syncing Spaces is the only sync. It uses a Firefox account, so your browser talks to Mozilla's servers if you sign in.
 - uBlock Origin is installed on first run from Mozilla's add-ons site (addons.mozilla.org). It is not bundled, and it downloads its own filter lists.
 - The network activity of a short session was measured; see [Network activity](#network-activity) at the end. Tasks that run less often, such as once a day, may contact other servers.
-- Not tested yet: automatic updates from one release to the next, DRM video such as Netflix, and Spaces sync.
-- Not there yet: importing a profile from Zen or Firefox, and aarch64. Some interface text may still say "Zen".
 
 ## Build it, report a problem
 
