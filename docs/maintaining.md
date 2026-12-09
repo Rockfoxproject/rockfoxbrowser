@@ -9,11 +9,12 @@ This repository does not contain Zen's source. `scripts/prepare.sh` fetches Zen 
 | Path | What it is |
 | --- | --- |
 | `upstream.json` | Pinned Zen tag and commit, Firefox and LibreWolf versions, Rockfox revision |
-| `patches/zen/` | Patches applied to Zen's source, plus `replacements.tsv` for identity strings |
+| `patches/zen/` | Patches applied to Zen's source, plus `replacements.tsv` for identity strings and for changing a Zen preference value |
 | `patches/firefox/` | Patches applied to Firefox after Zen's import: LibreWolf's, plus our own named `rockfox-*` |
 | `overlay/` | Files copied over Zen's tree: preference overrides and branding |
 | `vendor/librewolf/` | LibreWolf's `librewolf.cfg`, converted into Zen-style preferences at build time |
 | `signing/public_key.der` | Public certificate of the update signing key, built into the updater |
+| `install.sh` | The one-line installer from the README, see [The install script](#the-install-script) |
 | `scripts/` | `prepare.sh`, `apply_firefox_patches.sh`, `lw_prefs.py`, `rebrand_strings.py`, `branding.sh`, `track_upstream.py`, `gen_signing_key.sh` |
 | `.github/workflows/` | `build.yml` builds and publishes, `track-upstream.yml` follows upstream, `release.yml` publishes after a merge |
 
@@ -27,15 +28,17 @@ Firefox loads `firefox-branding.js` after `firefox.js`, and the build tool gener
 
 Every patch in `patches/firefox/series` is required: one that stops applying fails the build, so an update never ships without a protection. Only a build can tell, right after it downloads Firefox, so a pull request from the tracker shows the problem as a failed build. Marking a patch `optional` makes the script skip it and list it in the release notes, which is not what a protection should do. `track_upstream.py` refreshes the LibreWolf ones and leaves the `rockfox-*` ones alone. After each patch the script also updates the checksums of any vendored Rust crate the patch touched, because cargo rejects the crate otherwise. After the data reporting patch it makes every Glean ping follow the data reporting setting, and fails if there is no ping to change.
 
-Versions look like `1.24.3b-rf1`: the Zen tag plus the Rockfox revision, which restarts at 1 with every new Zen tag.
+The scripts run on the Python of the GitHub runner, 3.12 at the time of writing. Test them with that version and not with a newer one on your machine: `Path.read_text(newline=...)`, for example, only exists from 3.13 and broke a build.
+
+Versions look like `1.25.1b-rf1`: the Zen tag plus the Rockfox revision, which restarts at 1 with every new Zen tag.
 
 ## Running a build
 
 ```
-gh workflow run build.yml
+gh workflow run build.yml -R Rockfoxproject/rockfoxbrowser
 ```
 
-Add `-f publish=true` to publish a release when the build succeeds. A build that publishes stops early when the signing key is missing. The build fixes one build ID at the start and fails before anything is uploaded if the browser, the packaged files and the update manifest disagree about it, because the updater would then offer the same release again and again. A build takes about 1 h 50 min on a standard GitHub runner, well inside the six hour job limit. If that ever stops being true, set the repository variable `ROCKFOX_RUNNER` to the label of a larger runner.
+Add `-f publish=true` to publish a release when the build succeeds. A build that publishes stops early when the signing key is missing. The build fixes one build ID at the start and fails before anything is uploaded if the browser, the packaged files and the update manifest disagree about it, because the updater would then offer the same release again and again. A build takes about two hours on a standard GitHub runner, well inside the six hour job limit. If that ever stops being true, set the repository variable `ROCKFOX_RUNNER` to the label of a larger runner.
 
 The build saves its results as three artifacts:
 
@@ -45,13 +48,31 @@ The build saves its results as three artifacts:
 | `rockfox-update-linux-x86_64` | the signed `linux.mar` and `update-linux-x86_64.xml` | 14 days |
 | `rockfox-update-unsigned` | the update before signing | 5 days |
 
-The browser is saved before the signing step, so a signing failure does not lose it. To download it:
+The browser is saved before the signing step, so a signing failure does not lose it. Publishing only works when the signing secrets are set, and the release tag is the version string, for example `1.25.1b-rf1`.
+
+### Trying a build before it ships
+
+Run a build without `publish`, then download it and start it with a throwaway profile:
 
 ```
-gh run download RUN_ID -R Rockfoxproject/rockfoxbrowser -n rockfox-linux-x86_64 -D ~/rockfox-build
+gh run list -R Rockfoxproject/rockfoxbrowser --workflow build.yml -L 1
+mkdir ~/rf-test && gh run download RUN_ID -R Rockfoxproject/rockfoxbrowser -n rockfox-linux-x86_64 -D ~/rf-test
+tar -xf ~/rf-test/rockfox.linux-x86_64.tar.xz -C ~/rf-test
+~/rf-test/rockfox/rockfox --profile ~/rf-test-profile --no-remote about:config
 ```
 
-`gh run list` shows the run ID. Publishing only works when the signing secrets are set, and the release tag is the version string, for example `1.24.3b-rf1`.
+Start it on a machine that has the usual desktop libraries. A minimal container fails with an error about a missing library such as `libasound.so.2`. Things worth checking: the preferences that must be locked (`app.releaseNotesURL`, `startup.homepage_welcome_url` and `app.update.url.manual` show no address of Zen's website), the version in `about:support`, and Help, About Rockfox.
+
+### Publishing the same version again
+
+The workflow only replaces the files of a release that already exists, and leaves its tag on the old commit. To publish a version again, delete the release and its tag first:
+
+```
+gh release delete 1.25.1b-rf1 --cleanup-tag --yes -R Rockfoxproject/rockfoxbrowser
+gh workflow run build.yml -R Rockfoxproject/rockfoxbrowser -f publish=true
+```
+
+The installer and the updater find the latest release through `releases/latest`, so keep the asset names `rockfox.linux-x86_64.tar.xz`, `linux.mar` and `update-linux-x86_64.xml`. A release must not be marked as a pre-release, or `latest` skips it.
 
 ## Signing
 
@@ -66,15 +87,15 @@ Keep a copy of `zen/build/signing/private_key.pem` and `cert.pem` outside your c
 
 ## Following upstream
 
-`track-upstream.yml` asks GitHub for the latest stable Zen release and Codeberg for the latest LibreWolf tag every six hours. Zen's release tags can point at its dev branch, ahead of the stable branch that releases are built from, with patches for a Firefox beta. When the tag's own `surfer.json` targets a Firefox beta, the tracker pins the newest stable-branch commit inside the tag, and `zen.commit` in `upstream.json` records it. Only stable versions count: Zen's latest release that is not a pre-release, and LibreWolf tags such as `160.0-1`. The pins never move backwards. Nothing is merged or released without you. On a change it:
+`track-upstream.yml` asks GitHub for the latest stable Zen release and Codeberg for the latest LibreWolf tag every six hours. Zen's release tags can point at its dev branch, ahead of the stable branch that releases are built from, with patches for a Firefox beta. When the tag's own `surfer.json` targets a Firefox beta, the tracker pins the newest stable-branch commit inside the tag, and `zen.commit` in `upstream.json` records it. Only stable versions count: Zen's latest release that is not a pre-release, and LibreWolf tags such as `161.0.1-1`. The pins never move backwards. Nothing is merged or released without you. On a change it:
 
 1. refreshes the vendored files and runs `prepare.sh` as a dry check;
 2. pushes a branch called `upstream/zen-<tag>-<commit>-librewolf-<tag>` and opens a pull request assigned to the repository owner;
 3. starts a build that does not publish on that branch, and comments on the pull request when it ends.
 
-Merging the pull request is the approval. `release.yml` sees `upstream.json` change on `main` and starts a build that publishes, which takes about two hours. The comment on the pull request says whether the test build passed, so merge when it did. If the publishing build fails, it opens an issue assigned to the repository owner. Fix the cause and publish again with `gh workflow run build.yml -R Rockfoxproject/rockfoxbrowser -f publish=true`.
+Merging the pull request is the approval. `release.yml` sees `upstream.json` change on `main` and starts a build that publishes, which takes about two hours. The comment on the pull request says whether the test build passed, so merge when it did and not before. If the publishing build fails, it opens an issue assigned to the repository owner. Fix the cause and publish again with `gh workflow run build.yml -R Rockfoxproject/rockfoxbrowser -f publish=true`.
 
-`release.yml` does nothing while the repository has no release, so the first one is published by hand with that same command. It also does nothing when the release for the version already exists. To pause automatic publishing, run `gh workflow disable release.yml -R Rockfoxproject/rockfoxbrowser`.
+The first release, `1.25.1b-rf1`, was published by hand. `release.yml` does nothing while the repository has no release, which matters if every release is ever deleted, and it does nothing when the release for the version already exists. To pause automatic publishing, run `gh workflow disable release.yml -R Rockfoxproject/rockfoxbrowser`.
 
 Close the pull request without merging to skip an update. The same versions are not proposed again. A newer release closes the older open pull request.
 
@@ -82,17 +103,41 @@ If the patches no longer apply, or any step of the workflow fails, it opens an i
 
 Turn on Allow GitHub Actions to create and approve pull requests under Settings, Actions, General, or the workflow cannot open pull requests.
 
-It is disabled for now. Enable it once a release has been tested:
+To pause or resume the tracker, and to see whether it is running:
 
 ```
+gh workflow disable track-upstream.yml -R Rockfoxproject/rockfoxbrowser
 gh workflow enable track-upstream.yml -R Rockfoxproject/rockfoxbrowser
+gh workflow list -R Rockfoxproject/rockfoxbrowser
 ```
 
 GitHub pauses scheduled workflows after 60 days without activity in the repository. Enable it again from the Actions tab if that happens.
 
+## The install script
+
+`install.sh` in the root of the repository is what the README tells people to run through `curl`. It downloads `releases/latest/download/rockfox.linux-x86_64.tar.xz`, unpacks it into `~/.local/share/rockfox`, links `~/.local/bin/rockfox`, copies the icons and writes `~/.local/share/applications/rockfox.desktop`. The folder belongs to the user on purpose: the built-in updater replaces files in place. `--uninstall` removes everything and keeps the profile in `~/.rockfox`. The script refuses to run as root or while Rockfox is open.
+
+The README points at the copy on `main`, so a change is live as soon as it is pushed. Test it without a release by installing from a local file:
+
+```
+ROCKFOX_TARBALL=~/rf-test/rockfox.linux-x86_64.tar.xz sh install.sh
+```
+
+## Who can change the repository
+
+Only the owner has write access, and it should stay that way. Anyone can read the code, fork it and open an issue or a pull request, but nobody else can push or merge. Keep these settings:
+
+- Settings, Collaborators: nobody besides the owner. A workflow can read the signing secrets, and anyone who can edit a workflow can make it send them out, so write access is access to the update key.
+- Settings, Rules: the ruleset on `main` stops deletion and force pushes.
+- Settings, Actions, General: require approval before workflows from outside contributors run. No workflow here runs on pull requests, and none should use `pull_request_target`.
+- The owner's GitHub account: two-factor authentication on, with the recovery codes kept outside the computer. Whoever takes over the account can publish a signed update to every installed copy.
+- Security tab: private vulnerability reporting on, as `SECURITY.md` promises.
+
+A pull request from a stranger is only a proposal. Read it as you would any code before merging, and merge only the pull requests that the tracker opens.
+
 ## Renaming the repository
 
-The repository name is built into the browser: the update address and the links in the about page. The repository was renamed from `rockfox` to `rockfoxbrowser` before the first release. Do not create another repository called `rockfox` in the same account, or the old links stop redirecting. A rename needs a new build, because the name is compiled in.
+The repository name is built into the browser: the update address and the links in the about page. The repository was renamed from `rockfox` to `rockfoxbrowser` before the first release. Do not create another repository called `rockfox` in the same account, or the old links stop redirecting. A rename needs a new build, because the name is compiled in. The installer and the README also use the name.
 
 ## Building locally
 
@@ -102,7 +147,7 @@ git config --global user.email "you@example.com"
 ROCKFOX_REPO=Rockfoxproject/rockfoxbrowser ./scripts/prepare.sh
 cd zen
 npm ci
-npm run surfer -- ci --brand release --display-version 1.24.3b-rf1
+npm run surfer -- ci --brand release --display-version 1.25.1b-rf1
 npm run download
 npm run import
 cd .. && scripts/apply_firefox_patches.sh zen/engine && cd zen
@@ -119,9 +164,8 @@ Replace `branding/logo.png` with a square PNG, at least 1024 pixels wide and wit
 
 ## Known gaps
 
-- Importing a profile from `~/.zen` is not implemented.
 - uBlock Origin is not bundled; the welcome flow installs it from addons.mozilla.org.
-- There is no automated check that a fresh profile makes no unexpected network requests.
-- Some interface strings in Zen's locale files may still say "Zen".
-- Linux x86_64 only, built without profile-guided optimisation.
+- There is no automated check that a fresh profile makes no unexpected network requests. The list in the README was measured by hand.
+- Some interface strings still say "Zen": the names of Zen's own features, such as Little Zen, Zen Mods and Zen Library, and one link to `docs.zen-browser.app` in the window sync migration dialog.
+- Linux x86_64 only, built without profile-guided optimisation. No aarch64 build and no Flatpak yet.
 - Zen's Windows and macOS assets are still in the tree. They are unused.
