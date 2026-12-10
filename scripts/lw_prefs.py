@@ -16,7 +16,14 @@ CALL = re.compile(
     r'(true|false|-?\d+|"(?:\\.|[^"\\])*"|\'(?:\\.|[^\'\\])*\'|`[^`]*`)\s*\)\s*;',
     re.M,
 )
-STARTS_PREF = re.compile(r"^(defaultPref|pref|lockPref)\(", re.M)
+STATEMENT = re.compile(r'^[ \t]*([A-Za-z_]\w*)\(\s*(?:"([^"]*)")?', re.M)
+KEYWORDS = {"if", "for", "while", "switch", "catch", "function", "return"}
+IGNORED = {
+    ("setEnv", "MOZ_GFX_CRASH_MOZ_CRASH"): "Rockfox ships no crash reporter",
+    ("setEnv", "MOZ_CRASHREPORTER_DISABLE"): "Rockfox ships no crash reporter",
+    ("clearPref", "app.update.lastUpdateTime.glean-addons-daily"): "its Glean ping is off at compile time",
+    ("clearPref", "toolkit.winRegisterApplicationRestart"): "Windows only",
+}
 LIBREWOLF_ONLY = re.compile(
     r"^(app\.(update|releaseNotesURL|support)|general\.config\.|"
     r"browser\.uiCustomization\.|browser\.toolbars\.)"
@@ -57,11 +64,21 @@ def main(cfg, zen_prefs, overrides):
         prefs[name] = (literal(raw), kind == "lockPref")
 
     parsed = {m.start() for m in CALL.finditer(text)}
-    unparsed = [
-        text.count("\n", 0, m.start()) + 1
-        for m in STARTS_PREF.finditer(text)
-        if m.start() not in parsed
-    ]
+    unknown = []
+    for m in STATEMENT.finditer(text):
+        directive, arg = m.group(1, 2)
+        if directive in KEYWORDS or m.start() in parsed or (directive, arg) in IGNORED:
+            continue
+        line = text.count("\n", 0, m.start()) + 1
+        unknown.append(f'{directive}({json.dumps(arg) if arg else "..."}) on line {line}')
+    if unknown:
+        for item in unknown:
+            print(f"::error::lw_prefs.py does not know what to do with {item} of librewolf.cfg", file=sys.stderr)
+        print(
+            "Teach scripts/lw_prefs.py about it, or add it to IGNORED with the reason.",
+            file=sys.stderr,
+        )
+        sys.exit(1)
 
     print("# Generated from LibreWolf's librewolf.cfg by scripts/lw_prefs.py\n")
     for name, (value, locked) in prefs.items():
@@ -69,11 +86,7 @@ def main(cfg, zen_prefs, overrides):
         if locked:
             print("  locked: true")
         print()
-    print(
-        f"{len(prefs)} prefs written, {skipped} left out, "
-        f"{len(unparsed)} unparsed: {unparsed}",
-        file=sys.stderr,
-    )
+    print(f"{len(prefs)} prefs written, {skipped} left out", file=sys.stderr)
 
 
 if __name__ == "__main__":

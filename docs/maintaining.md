@@ -24,6 +24,8 @@ Preferences are layered. Zen's own value wins over LibreWolf's, which only fills
 
 Firefox loads `firefox-branding.js` after `firefox.js`, and the build tool generates it with links to Zen's website. A preference that has to beat it is `locked` in `overrides.yaml`, because a locked default is not replaced by a later file.
 
+When LibreWolf defines a preference twice and the first line locks it, the locked value stays, as it does in Firefox. `lw_prefs.py` reads only `pref`, `defaultPref` and `lockPref` lines with a plain value. Any other statement in `librewolf.cfg` stops the build with an error that names the line, because a new LibreWolf protection must not be dropped without anyone noticing. A tracker run that hits it opens an issue. Teach the script about the new statement, or add it to `IGNORED` with the reason it does not matter here; four are there now: two crash reporter variables, a Windows-only preference and one for a Glean ping that is compiled out.
+
 `scripts/rebrand_strings.py` turns "Zen" into "Rockfox" in the interface strings that name the browser, picked by their Fluent id so that it works in every language. It prints a warning when Zen drops one of the ids.
 
 Every patch in `patches/firefox/series` is required: one that stops applying fails the build, so an update never ships without a protection. Only a build can tell, right after it downloads Firefox, so a pull request from the tracker shows the problem as a failed build. Marking a patch `optional` makes the script skip it and list it in the release notes, which is not what a protection should do. `track_upstream.py` refreshes the LibreWolf ones and leaves the `rockfox-*` ones alone. After each patch the script also updates the checksums of any vendored Rust crate the patch touched, because cargo rejects the crate otherwise. After the data reporting patch it makes every Glean ping follow the data reporting setting, and fails if there is no ping to change.
@@ -115,7 +117,7 @@ GitHub pauses scheduled workflows after 60 days without activity in the reposito
 
 ## The install script
 
-`install.sh` in the root of the repository is what the README tells people to run through `curl`. It downloads `releases/latest/download/rockfox.linux-x86_64.tar.xz`, unpacks it into `~/.local/share/rockfox`, links `~/.local/bin/rockfox`, copies the icons and writes `~/.local/share/applications/rockfox.desktop`. The folder belongs to the user on purpose: the built-in updater replaces files in place. `--uninstall` removes everything and keeps the profile in `~/.rockfox`. The script refuses to run as root or while Rockfox is open.
+`install.sh` in the root of the repository is what the README tells people to run through `curl`. It downloads `releases/latest/download/rockfox.linux-x86_64.tar.xz`, unpacks it into `~/.local/share/rockfox`, links `~/.local/bin/rockfox`, copies the icons and writes `~/.local/share/applications/rockfox.desktop`. The folder belongs to the user on purpose: the built-in updater replaces files in place. `--uninstall` removes everything and keeps the profile in `~/.rockfox`. The script refuses to run as root or while Rockfox is open. It keeps the old installation until the new one is in place and puts it back if anything fails after that.
 
 The README points at the copy on `main`, so a change is live as soon as it is pushed. Test it without a release by installing from a local file:
 
