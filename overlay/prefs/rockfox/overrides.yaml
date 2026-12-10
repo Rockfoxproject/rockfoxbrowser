@@ -55,11 +55,6 @@
 - name: services.sync.engine.tabs
   value: false
 
-# Rockfox updates itself; this is the separate Mozilla check for built-in add-ons,
-# which would send version, build and OS details to aus5.mozilla.org.
-- name: extensions.systemAddon.update.enabled
-  value: false
-
 # No links to Zen's website. The generated firefox-branding.js points them there and is
 # loaded after firefox.js, so a plain value would be replaced; a locked one is kept.
 - name: startup.homepage_override_url
