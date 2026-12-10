@@ -52,6 +52,8 @@ def main(cfg, zen_prefs, overrides):
         if name in taken or LIBREWOLF_ONLY.match(name):
             skipped += 1
             continue
+        if name in prefs and prefs[name][1]:
+            continue  # firefox ignores a later line for a pref that is already locked
         prefs[name] = (literal(raw), kind == "lockPref")
 
     parsed = {m.start() for m in CALL.finditer(text)}
