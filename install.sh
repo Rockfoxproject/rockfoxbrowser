@@ -33,6 +33,20 @@ refresh() {
     fi
 }
 
+# When the new installation cannot be finished, remove it and put the old one back.
+cleanup() {
+    status=$?
+    if [ "$status" -ne 0 ]; then
+        if [ -n "${installed:-}" ]; then
+            rm -rf "$APP"
+        fi
+        if [ -d "$tmp/old" ]; then
+            mv "$tmp/old" "$APP"
+        fi
+    fi
+    rm -rf "$tmp"
+}
+
 do_install() {
     [ "$(uname -s)" = Linux ] || die "Rockfox is for Linux only."
     [ "$(uname -m)" = x86_64 ] || die "Only x86_64 is supported for now."
@@ -42,7 +56,7 @@ do_install() {
 
     mkdir -p "$DATA/applications" "$BIN"
     tmp="$(mktemp -d "$DATA/.rockfox-install.XXXXXX")"
-    trap 'rm -rf "$tmp"' EXIT
+    trap cleanup EXIT
     trap 'exit 1' INT TERM
 
     if [ -n "${ROCKFOX_TARBALL:-}" ]; then
@@ -63,8 +77,11 @@ do_install() {
     tar -xJf "$archive" -C "$tmp"
     [ -x "$tmp/rockfox/rockfox" ] || die "The download does not look like Rockfox."
 
-    rm -rf "$APP"
+    if [ -e "$APP" ]; then
+        mv "$APP" "$tmp/old"
+    fi
     mv "$tmp/rockfox" "$APP"
+    installed=1
     ln -sf "$APP/rockfox" "$BIN/rockfox"
 
     for size in $SIZES; do
