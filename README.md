@@ -38,6 +38,14 @@ Rockfox is a Linux browser that puts LibreWolf's privacy hardening inside Zen Br
 - OpenH264 and Widevine are off until you want them.
 - A lighter fingerprinting protection that keeps websites working.
 
+## Everyday use or maximum security
+
+Rockfox asks which one you want the first time it starts, and you can switch at any time in Settings → Advanced → Security.
+
+**Everyday use** keeps all 14 patches and the 300+ LibreWolf settings: no telemetry, no sponsored content, no AI features and no background connections beyond what the README lists. Only four of LibreWolf's choices are relaxed so that websites and Spaces sync work as you expect: strong fingerprinting resistance, clearing data on exit, never saving passwords, and having no Mozilla account (the account is used for Spaces sync only).
+
+**Maximum security** puts those four back to LibreWolf's values and also turns off push notifications. Some websites may not work, cookies, site data and cache are deleted when you close the browser, and Spaces sync is not available.
+
 ## Install
 
 Run this in a terminal. It installs Rockfox in your home folder and adds it to your application menu, with no root needed:
