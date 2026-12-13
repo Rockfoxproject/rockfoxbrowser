@@ -31,6 +31,7 @@ while IFS=$'\t' read -r file old new; do
   [[ -z $file || $file == \#* ]] && continue
   new=${new//@REPO@/$repo}
   new=${new//@UPDATE_URL@/$update_url}
+  new=${new//@NL@/$'\n'}
   OLD=$old NEW=$new python3 - "zen/$file" <<'PY'
 import os, sys
 path = sys.argv[1]

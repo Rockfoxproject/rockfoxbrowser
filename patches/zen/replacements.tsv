@@ -14,3 +14,8 @@ src/zen/welcome/ZenWelcome.mjs	return _adBlocker === null;	return true;
 src/zen/welcome/ZenWelcome.mjs	fetchAdBlocker();	fetchAdBlocker().then(addon => addon && installAddons([addon]));
 tools/ffprefs/src/main.rs	if value.is_empty() ||	if value.parse::<i32>().is_err() && value != "true" && value != "false" ||
 prefs/zen/updates.yaml	value: true	value: false
+# Rockfox modes: the module is ours, these lines only call it and fall back to Zen's behaviour on any error.
+src/zen/moz.build	"settings",	"settings",@NL@    "rockfox",
+src/zen/welcome/ZenWelcome.mjs	new nsZenWelcomePages(getWelcomePages());	new nsZenWelcomePages((pages => { try { return ChromeUtils.importESModule("resource:///modules/zen/rockfox/RockfoxModes.sys.mjs").RockfoxModes.addWelcomePages(pages, { window, createOption, kNextButton }); } catch (ex) { console.error(ex); return pages; } })(getWelcomePages()));
+src/zen/common/modules/ZenStartup.mjs	this.openWatermark();	try { ChromeUtils.importESModule("resource:///modules/zen/rockfox/RockfoxModes.sys.mjs").RockfoxModes.init(); } catch (ex) { console.error(ex); }@NL@    this.openWatermark();
+src/zen/settings/ZenSettingsWindow.mjs	advanced: new ZenSettingsAdvanced(this),	advanced: new ZenSettingsAdvanced(this),@NL@      rockfox: (() => { try { return ChromeUtils.importESModule("resource:///modules/zen/rockfox/RockfoxModes.sys.mjs").RockfoxModes.createSettingsSection(window, this); } catch (ex) { console.error(ex); return {}; } })(),

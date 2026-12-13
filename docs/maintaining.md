@@ -22,6 +22,8 @@ Patches to Zen are applied with `git apply --unidiff-zero -C1`, so they only nee
 
 Preferences are layered. Zen's own value wins over LibreWolf's, which only fills the gaps, and `overlay/prefs/rockfox/overrides.yaml` wins over LibreWolf's and Firefox's. Do not define in `overrides.yaml` a name that Zen already defines: the tool that writes `firefox.js` keeps both lines in no fixed order. Change Zen's value with a row in `replacements.tsv` instead.
 
+A row in `replacements.tsv` replaces one text with another inside a single line, and writes `@NL@` where a line break belongs. The build stops when the old text is not found, so a row also works as a check that Zen has not moved what we hook into.
+
 Firefox loads `firefox-branding.js` after `firefox.js`, and the build tool generates it with links to Zen's website. A preference that has to beat it is `locked` in `overrides.yaml`, because a locked default is not replaced by a later file.
 
 When LibreWolf defines a preference twice and the first line locks it, the locked value stays, as it does in Firefox. `lw_prefs.py` reads only `pref`, `defaultPref` and `lockPref` lines with a plain value. Any other statement in `librewolf.cfg` stops the build with an error that names the line, because a new LibreWolf protection must not be dropped without anyone noticing. A tracker run that hits it opens an issue. Teach the script about the new statement, or add it to `IGNORED` with the reason it does not matter here; four are there now: two crash reporter variables, a Windows-only preference and one for a Glean ping that is compiled out.
@@ -114,6 +116,20 @@ gh workflow list -R Rockfoxproject/rockfoxbrowser
 ```
 
 GitHub pauses scheduled workflows after 60 days without activity in the repository. Enable it again from the Actions tab if that happens.
+
+## Modes
+
+The security question in the welcome pages and the switch in Settings > Advanced come from one module, `overlay/src/zen/rockfox/RockfoxModes.sys.mjs`. Everything the user sees is in `overlay/locales/en-US/browser/browser/rockfox-modes.ftl` and the Italian copy next to it. Other languages fall back to English.
+
+Maximum security is the list `kSecurityPrefs` in that module: the LibreWolf settings Rockfox relaxes for everyday use, plus push notifications. The switch is the preference `rockfox.security.maximum`. Turning it on writes the list as user values and records the names in `rockfox.security.applied`. Turning it off clears the recorded names, so the defaults of the build apply again. At every start the module only sets names that are not recorded yet, so a line added to the list reaches existing profiles and a setting changed by hand is left alone.
+
+Keep these rules when editing the list:
+
+- Add lines, never delete one. A profile clears what it recorded, not what the list says today.
+- One entry per line, in the form `["name", value]`. `scripts/check_modes.py` reads the list and runs in the build right after the Firefox sources are imported. It stops the build when a name has gone from Firefox or changed type.
+- A pref that LibreWolf or Zen locks cannot be set. The module skips it and logs a warning.
+
+The module touches Zen in four places, all rows at the end of `patches/zen/replacements.tsv`: the list of directories in `src/zen/moz.build`, the list of welcome pages, the start of `ZenStartup.mjs` and the sections of the settings window. Each call is wrapped so that an error leaves Zen working as it is. If one of these rows stops matching after a Zen update, the tracker opens an issue instead of a pull request: find the line in Zen that took its place and change the row.
 
 ## The install script
 

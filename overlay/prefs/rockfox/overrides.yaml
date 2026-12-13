@@ -93,3 +93,6 @@
 - name: app.releaseNotesURL.prompt
   value: "about:blank"
   locked: true
+
+- name: rockfox.security.maximum
+  value: false

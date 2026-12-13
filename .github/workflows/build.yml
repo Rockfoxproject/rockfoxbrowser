@@ -78,6 +78,9 @@ jobs:
           npm run download
           npm run import
 
+      - name: Check the security mode preferences
+        run: python3 scripts/check_modes.py zen/engine zen/src/zen/rockfox/RockfoxModes.sys.mjs
+
       - name: Apply the LibreWolf patches
         run: |
           set +e
