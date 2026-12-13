@@ -3,8 +3,9 @@
 # file, You can obtain one at http://mozilla.org/MPL/2.0/.
 
 rockfox-welcome-security-title = Maximum security or everyday use?
-rockfox-welcome-security-description = Maximum security may cause compatibility issues with some websites, and it doesn't allow you to use certain Mozilla services.
-rockfox-welcome-security-details = Cookies, site data and cache are deleted when you close the browser. Spaces sync is not available.
+rockfox-welcome-security-description = Everyday use already gives you excellent security: no telemetry, all of Rockfox's patches and 300+ privacy settings stay on.
+rockfox-welcome-security-details = Maximum security also turns back on some of LibreWolf's strictest settings, blocking some external services: strict fingerprinting protection, no saved passwords, no Mozilla account and no push notifications. Cookies, site data and cache are deleted when you close the browser.
+rockfox-welcome-security-warning = It may cause compatibility issues with some websites, and Spaces sync is not available.
 rockfox-welcome-security-daily = <strong>EVERYDAY USE</strong>, keep websites working as expected.
 rockfox-welcome-security-maximum = <strong>MAXIMUM SECURITY</strong>, protect me as much as possible.
 

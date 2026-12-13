@@ -121,6 +121,7 @@ function securityPage({ createOption, kNextButton }) {
     descriptions: [
       "rockfox-welcome-security-description",
       "rockfox-welcome-security-details",
+      "rockfox-welcome-security-warning",
     ],
     buttons: [kNextButton],
     render(content) {
@@ -212,7 +213,7 @@ export const RockfoxModes = {
     return pages;
   },
 
-  /** Adds the switch to the Advanced pane of Zen's settings window. */
+  /** Adds the switch at the top of the Advanced pane of Zen's settings window. */
   createSettingsSection(window, settings) {
     try {
       const doc = window.document;
@@ -222,7 +223,7 @@ export const RockfoxModes = {
       }
       ensureFtl(window);
       const { group, toggle } = settingsGroup(doc);
-      pane.insertBefore(group, pane.querySelector(".zen-settings-actions"));
+      pane.insertBefore(group, pane.firstElementChild);
       toggle.addEventListener("toggle", () =>
         RockfoxModes.setSecurityMaximum(toggle.pressed)
       );
