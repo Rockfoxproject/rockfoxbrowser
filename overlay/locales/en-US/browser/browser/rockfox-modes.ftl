@@ -4,10 +4,8 @@
 
 rockfox-welcome-security-title = Maximum security or everyday use?
 rockfox-welcome-security-description = Everyday use already gives you excellent security: no telemetry, all of Rockfox's patches and 300+ privacy settings stay on.
-rockfox-welcome-security-details = Maximum security also turns back on some of LibreWolf's strictest settings, blocking some external services: strict fingerprinting protection, no saved passwords, no Mozilla account and no push notifications. Cookies, site data and cache are deleted when you close the browser.
-rockfox-welcome-security-warning = It may cause compatibility issues with some websites, and Spaces sync is not available.
 rockfox-welcome-security-daily = <strong>EVERYDAY USE</strong>, keep websites working as expected.
-rockfox-welcome-security-maximum = <strong>MAXIMUM SECURITY</strong>, protect me as much as possible.
+rockfox-welcome-security-maximum = <strong>MAXIMUM SECURITY</strong>, protect me as much as possible.<br/><small>It also turns back on some of LibreWolf's strictest settings, blocking some external services: strict fingerprinting protection, no saved passwords, no Mozilla account and no push notifications. Cookies, site data and cache are deleted when you close the browser. Some websites may not work, and Spaces sync is not available.</small>
 
 rockfox-settings-security-header = Security
 rockfox-settings-security-maximum = Maximum security

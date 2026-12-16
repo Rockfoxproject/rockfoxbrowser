@@ -118,11 +118,7 @@ function securityPage({ createOption, kNextButton }) {
   return {
     id: "rockfox-security",
     title: "rockfox-welcome-security-title",
-    descriptions: [
-      "rockfox-welcome-security-description",
-      "rockfox-welcome-security-details",
-      "rockfox-welcome-security-warning",
-    ],
+    descriptions: ["rockfox-welcome-security-description"],
     buttons: [kNextButton],
     render(content) {
       const maximum = RockfoxModes.isSecurityMaximum();
