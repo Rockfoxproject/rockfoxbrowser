@@ -87,18 +87,23 @@ def newest_zen(pins):
     return tag, commit, firefox
 
 
-def latest_librewolf(max_major):
+def latest_librewolf(firefox):
+    """The newest LibreWolf release made for a Firefox that is not newer than ours.
+
+    Its patches carry the context lines of that Firefox, so 162.0.1-1 does not apply to 162.0.
+    """
+    limit = version_key(firefox)[0]
     refs = output(["git", "ls-remote", "--tags", "--refs", LIBREWOLF_REPO])
     tags = [line.split("refs/tags/")[1] for line in refs.splitlines()]
-    tags = [t for t in tags if LIBREWOLF_TAG.fullmatch(t) and int(t.split(".")[0]) <= max_major]
+    tags = [t for t in tags if LIBREWOLF_TAG.fullmatch(t) and version_key(t)[0] <= limit]
     if not tags:
         raise LookupError("no LibreWolf release found")
     return max(tags, key=version_key)
 
 
-def newest_librewolf(current, max_major):
+def newest_librewolf(current, firefox):
     try:
-        tag = latest_librewolf(max_major)
+        tag = latest_librewolf(firefox)
     except (subprocess.CalledProcessError, LookupError, OSError) as error:
         print(f"::warning::Keeping LibreWolf {current}: {error}")
         return current
@@ -158,7 +163,7 @@ def main():
     pins = json.loads(PINS.read_text())
     current_zen, current_librewolf = pins["zen"]["tag"], pins["librewolf"]
     zen_tag, zen_commit, firefox = newest_zen(pins)
-    librewolf = newest_librewolf(current_librewolf, int(firefox.split(".")[0]))
+    librewolf = newest_librewolf(current_librewolf, firefox)
 
     while True:
         zen_moved = zen_tag != current_zen
