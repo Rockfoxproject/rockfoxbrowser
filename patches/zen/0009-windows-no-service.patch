@@ -1,0 +1,12 @@
+diff --git a/configs/windows/mozconfig b/configs/windows/mozconfig
+index 554e808..9fb022b 100644
+--- a/configs/windows/mozconfig
++++ b/configs/windows/mozconfig
+@@ -57,3 +57,7 @@ if test "$ZEN_CROSS_COMPILING"; then
+     fi
+   fi
+ fi
++
++# The maintenance service needs a code signing certificate and the update agent is a scheduled task, so neither is built
++ac_add_options --disable-maintenance-service
++ac_add_options --disable-update-agent

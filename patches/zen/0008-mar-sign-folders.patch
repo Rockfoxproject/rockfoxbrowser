@@ -1,0 +1,16 @@
+diff --git a/scripts/mar_sign.sh b/scripts/mar_sign.sh
+index 4933c49..3eeef81 100644
+--- a/scripts/mar_sign.sh
++++ b/scripts/mar_sign.sh
+@@ -181,9 +181,8 @@ sign_mars() {
+ 
+   create_nss_config_dir
+ 
+-  folders=(
+-    linux.mar
+-  )
++  # Rockfox builds each platform in its own job, so each one signs only its own folder
++  read -ra folders <<< "${ROCKFOX_MAR_FOLDERS:-linux.mar}"
+ 
+   # each folder will contain the .mar files for that platform, and the signature will be written in-place
+   for folder in "${folders[@]}"; do

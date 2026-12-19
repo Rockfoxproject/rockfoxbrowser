@@ -15,7 +15,7 @@ This repository does not contain Zen's source. `scripts/prepare.sh` fetches Zen 
 | `vendor/librewolf/` | LibreWolf's `librewolf.cfg`, converted into Zen-style preferences at build time |
 | `signing/public_key.der` | Public certificate of the update signing key, built into the updater |
 | `install.sh` | The one-line installer from the README, see [The install script](#the-install-script) |
-| `scripts/` | `prepare.sh`, `apply_firefox_patches.sh`, `lw_prefs.py`, `rebrand_strings.py`, `branding.sh`, `track_upstream.py`, `gen_signing_key.sh` |
+| `scripts/` | `prepare.sh`, `apply_firefox_patches.sh`, `lw_prefs.py`, `rebrand_strings.py`, `branding.sh`, `track_upstream.py`, `gen_signing_key.sh`, `zen_step.py` |
 | `.github/workflows/` | `build.yml` builds and publishes, `track-upstream.yml` follows upstream, `release.yml` publishes after a merge |
 
 Patches to Zen are applied with `git apply --unidiff-zero -C1`, so they only need one line of context to match. A move of the lines around a change does not break them, a change to the lines they remove does.
@@ -35,6 +35,16 @@ Every patch in `patches/firefox/series` is required: one that stops applying fai
 The scripts run on the Python of the GitHub runner, 3.12 at the time of writing. Test them with that version and not with a newer one on your machine: `Path.read_text(newline=...)`, for example, only exists from 3.13 and broke a build.
 
 Versions look like `1.25.1b-rf1`: the Zen tag plus the Rockfox revision, which restarts at 1 with every new Zen tag.
+
+## The Windows build
+
+The `windows` job cross-compiles on a Linux runner, in parallel with `linux`, so a Windows problem never holds back a Linux release. Zen's own steps set up the toolchain (Wine from Mozilla's CI, Visual Studio, the `windows` crate): `scripts/zen_step.py` reads them from Zen's `windows-release-build.yml` while the build runs, so a change Zen makes there needs no change here. If Zen renames one of those steps, the build stops with a message that names it.
+
+There is no Authenticode certificate, so Windows warns about an unknown publisher when the installer starts. The update is still checked: `windows.mar` is signed with our update key. The Windows build cannot run its own `signmar`, so the Linux job saves one (`rockfox-signmar`) and the `sign-windows` job signs the update and adds the Windows files to the release. A release without them keeps working for Linux. Run the failed jobs again to add them.
+
+The maintenance service needs a signing certificate and the update agent is a scheduled task, so `patches/zen/0009-windows-no-service.patch` turns both off. The default browser agent is off already, from the hardening patch. The installer links and the uninstall survey point at this repository.
+
+Test the Windows build alone with `gh workflow run build.yml -R Rockfoxproject/rockfoxbrowser -f platform=windows`. A Windows-only run is never published. The repository variable `ROCKFOX_WINDOWS_RUNNER` runs only this job on another runner, and `ROCKFOX_WINDOWS_NO_LTO`, set to any value, turns off link time optimization: the build gets shorter and the browser a little slower.
 
 ## Running a build
 
