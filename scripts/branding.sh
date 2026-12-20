@@ -42,3 +42,23 @@ for name in about-wordmark firefox-wordmark; do
 <svg xmlns="http://www.w3.org/2000/svg" width="300" height="64" viewBox="0 0 300 64"><text x="0" y="50" font-family="sans-serif" font-size="54" font-weight="700" fill="context-fill #5b5b66">Rockfox</text></svg>
 SVG
 done
+
+# Windows: icons, tiles and the picture beside the installer text. A private window gets the same logo with its hue turned.
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+sizes=(256 128 64 48 32 24 16)
+files=(); private=()
+for size in "${sizes[@]}"; do
+  files+=("$out/logo$size.png")
+  convert "$out/logo$size.png" -modulate 100,100,33 "$tmp/pb$size.png"
+  private+=("$tmp/pb$size.png")
+done
+for name in firefox firefox64 document document_pdf; do
+  convert "${files[@]}" "$out/$name.ico"
+done
+convert "${private[@]}" "$out/pbmode.ico"
+convert "$out/logo256.png" -resize 270x270 "$out/VisualElements_150.png"
+convert "$out/logo256.png" -resize 126x126 "$out/VisualElements_70.png"
+convert "$tmp/pb256.png" -resize 270x270 "$out/PrivateBrowsing_150.png"
+convert "$tmp/pb256.png" -resize 126x126 "$out/PrivateBrowsing_70.png"
+convert -size 164x314 xc:white "$out/logo128.png" -gravity center -composite -type truecolor BMP3:"$out/wizWatermark.bmp"

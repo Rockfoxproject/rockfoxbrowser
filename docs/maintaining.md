@@ -15,7 +15,7 @@ This repository does not contain Zen's source. `scripts/prepare.sh` fetches Zen 
 | `vendor/librewolf/` | LibreWolf's `librewolf.cfg`, converted into Zen-style preferences at build time |
 | `signing/public_key.der` | Public certificate of the update signing key, built into the updater |
 | `install.sh` | The one-line installer from the README, see [The install script](#the-install-script) |
-| `scripts/` | `prepare.sh`, `apply_firefox_patches.sh`, `lw_prefs.py`, `rebrand_strings.py`, `branding.sh`, `track_upstream.py`, `gen_signing_key.sh`, `zen_step.py` |
+| `scripts/` | `prepare.sh`, `apply_firefox_patches.sh`, `lw_prefs.py`, `rebrand_strings.py`, `branding.sh`, `track_upstream.py`, `gen_signing_key.sh`, `zen_step.py`, `windows_installer.py` |
 | `.github/workflows/` | `build.yml` builds and publishes, `track-upstream.yml` follows upstream, `release.yml` publishes after a merge |
 
 Patches to Zen are applied with `git apply --unidiff-zero -C1`, so they only need one line of context to match. A move of the lines around a change does not break them, a change to the lines they remove does.
@@ -43,6 +43,8 @@ The `windows` job cross-compiles on a Linux runner, in parallel with `linux`, so
 There is no Authenticode certificate, so Windows warns about an unknown publisher when the installer starts. The update is still checked: `windows.mar` is signed with our update key. The Windows build cannot run its own `signmar`, so the Linux job saves one (`rockfox-signmar`) and the `sign-windows` job signs the update and adds the Windows files to the release. A release without them keeps working for Linux. Run the failed jobs again to add them.
 
 The maintenance service needs a signing certificate and the update agent is a scheduled task, so `patches/zen/0009-windows-no-service.patch` turns both off. The default browser agent is off already, from the hardening patch. The installer links and the uninstall survey point at this repository.
+
+The installer puts Rockfox in `%LOCALAPPDATA%\Programs\Rockfox` and never asks for administrator rights, so the updater can write to the installation without a service. Firefox's installer is edited while the build runs, by `scripts/windows_installer.py`: it changes the default folder and skips the elevation step. Each edit is counted, so if Firefox changes that part of the installer the build stops with a message instead of producing a different installer. The icons, the private window icon, the tile images and the installer picture come from `scripts/branding.sh`, together with the Linux ones.
 
 Test the Windows build alone with `gh workflow run build.yml -R Rockfoxproject/rockfoxbrowser -f platform=windows`. A Windows-only run is never published. The repository variable `ROCKFOX_WINDOWS_RUNNER` runs only this job on another runner, and `ROCKFOX_WINDOWS_NO_LTO`, set to any value, turns off link time optimization: the build gets shorter and the browser a little slower.
 
