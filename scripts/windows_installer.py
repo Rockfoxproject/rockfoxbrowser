@@ -36,13 +36,15 @@ def main():
     engine = Path(sys.argv[1])
     for name, edits in EDITS.items():
         path = engine / name
-        text = path.read_text(newline="")
+        with open(path, encoding="utf-8", newline="") as source:
+            text = source.read()
         for old, new in edits:
             if text.count(old) != 1:
                 sys.exit(f"{name}: expected one place to change and found {text.count(old)}: {old.strip()[:60]}. "
                          "Firefox changed its installer, so update scripts/windows_installer.py")
             text = text.replace(old, new)
-        path.write_text(text, newline="")
+        with open(path, "w", encoding="utf-8", newline="") as target:
+            target.write(text)
         print(f"{name}: {len(edits)} change(s)")
 
 
