@@ -46,6 +46,8 @@ The maintenance service needs a signing certificate and the update agent is a sc
 
 The installer puts Rockfox in `%LOCALAPPDATA%\Programs\Rockfox` and never asks for administrator rights, so the updater can write to the installation without a service. Firefox's installer is edited while the build runs, by `scripts/windows_installer.py`: it changes the default folder and skips the elevation step. Each edit is counted, so if Firefox changes that part of the installer the build stops with a message instead of producing a different installer. The icons, the private window icon, the tile images and the installer picture come from `scripts/branding.sh`, together with the Linux ones.
 
+The same script changes the uninstaller. It hides the survey checkbox of the finish page, which asked people to tell Zen's team why they left and opened Edge, and it skips the profile refresh page, whose help link goes to Mozilla's pages about Firefox. The uninstaller sends nothing: `TELEMETRY_BASE_URL` is empty, so even the uninstall ping has nowhere to go.
+
 Test the Windows build alone with `gh workflow run build.yml -R Rockfoxproject/rockfoxbrowser -f platform=windows`. A Windows-only run is never published. The repository variable `ROCKFOX_WINDOWS_RUNNER` runs only this job on another runner, and `ROCKFOX_WINDOWS_NO_LTO`, set to any value, turns off link time optimization: the build gets shorter and the browser a little slower.
 
 ## Running a build

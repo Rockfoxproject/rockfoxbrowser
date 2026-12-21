@@ -1,8 +1,12 @@
 #!/usr/bin/env python3
-"""Turn the Windows installer into a per-user install: no UAC prompt and no Program Files.
+"""Make the Windows installer and uninstaller fit Rockfox.
 
-A per-user install can update itself without the maintenance service, which needs a code signing certificate.
-The installer already writes to HKCU and shortcuts of the current user when it cannot write to HKLM.
+The install is per-user: no UAC prompt and no Program Files. A per-user install can update itself without the
+maintenance service, which needs a code signing certificate. The installer already writes to HKCU and shortcuts of the
+current user when it cannot write to HKLM.
+
+The uninstaller does not ask why the person leaves and does not offer the Firefox profile refresh, whose help link
+points to Mozilla's pages about Firefox.
 
 usage: windows_installer.py ENGINE_DIR
 """
@@ -25,6 +29,25 @@ EDITS = {
         (
             "!endif\n\n      ClearErrors\n\n      Pop $0\n      Pop $R9\n    FunctionEnd\n",
             "!endif\n\n      rockfox_per_user:\n      ClearErrors\n\n      Pop $0\n      Pop $R9\n    FunctionEnd\n",
+        ),
+    ],
+    "browser/installer/windows/nsis/uninstaller.nsi": [
+        # The survey is a checkbox on the finish page: Field 4, unless the reboot options take Fields 4 and 5
+        (
+            "    System::Call 'uxtheme::SetWindowTheme(i $0, w \" \", w \" \")'\n"
+            "    SetCtlColors $0 SYSCLR:WINDOWTEXT SYSCLR:WINDOW\n"
+            "  ${EndIf}\nFunctionEnd\n",
+            "    System::Call 'uxtheme::SetWindowTheme(i $0, w \" \", w \" \")'\n"
+            "    SetCtlColors $0 SYSCLR:WINDOWTEXT SYSCLR:WINDOW\n"
+            "  ${EndIf}\n\n"
+            "  ${IfNot} ${RebootFlag}\n"
+            "    ReadINIStr $0 \"$PLUGINSDIR\\ioSpecial.ini\" \"Field 4\" \"HWND\"\n"
+            "    ShowWindow $0 ${SW_HIDE}\n"
+            "  ${EndIf}\nFunctionEnd\n",
+        ),
+        (
+            '    StrCpy $ShouldPromptForRefresh "1"\n',
+            '    StrCpy $ShouldPromptForRefresh "0"\n',
         ),
     ],
 }
