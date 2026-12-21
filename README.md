@@ -6,9 +6,9 @@
 
 <p align="center"><b>LibreWolf's privacy with Zen's design.</b></p>
 
-Rockfox is a Linux browser that puts LibreWolf's privacy hardening inside Zen Browser's beautiful, minimal interface. Vertical tabs, Spaces and split view on the outside, a hardened, telemetry-free build on the inside.
+Rockfox is a privacy browser for Linux and Windows that puts LibreWolf's privacy hardening inside Zen Browser's beautiful, minimal interface. Vertical tabs, Spaces and split view on the outside, a hardened, telemetry-free build on the inside.
 
-> Early pre-release · Linux x86_64 · see [Good to know](#good-to-know) for what is not tested yet
+> Early pre-release · Linux x86_64 and Windows 10/11 x86_64 · see [Good to know](#good-to-know) for what is not tested yet
 
 ## Why you'll like it
 
@@ -63,6 +63,13 @@ curl -fsSL https://raw.githubusercontent.com/Rockfoxproject/rockfoxbrowser/main/
 Your profile in `~/.rockfox` is kept.
 
 Prefer to do it by hand? Download the `.tar.xz` from [Releases](https://github.com/Rockfoxproject/rockfoxbrowser/releases), extract it and run `rockfox`. A Flatpak is planned.
+### Windows
+
+Download `rockfox.win-x86_64.installer.exe` from [Releases](https://github.com/Rockfoxproject/rockfoxbrowser/releases/latest) and run it. It installs Rockfox for your user only, in `%LOCALAPPDATA%\Programs\Rockfox`, and does not ask for administrator rights. If you prefer no installer, download `rockfox.win-x86_64.zip`, extract it anywhere and run `rockfox.exe`.
+
+Rockfox updates itself on Windows too. To remove it, use Settings → Apps → Installed apps. Your profile is kept.
+
+**Windows shows a "Windows protected your PC" warning the first time.** That is expected. Windows SmartScreen warns about every program that is not signed with a code-signing certificate, and those certificates cost money that this project does not have yet. Rockfox is built in the open by [this repository's build workflow](https://github.com/Rockfoxproject/rockfoxbrowser/actions), and its updates are checked with our own signature before they are installed. To continue, click **More info**, then **Run anyway**.
 ## Good to know
 
 - Rockfox is an early pre-release and has had no independent security review.
@@ -70,6 +77,7 @@ Prefer to do it by hand? Download the `.tar.xz` from [Releases](https://github.c
 - Syncing Spaces is the only sync. It uses a Firefox account, so your browser talks to Mozilla's servers if you sign in.
 - uBlock Origin is installed on first run from Mozilla's add-ons site (addons.mozilla.org). It is not bundled, and it downloads its own filter lists.
 - The network activity of a short session was measured; see [Network activity](#network-activity) at the end. Tasks that run less often, such as once a day, may contact other servers.
+- The Windows installer is not signed with a code-signing certificate, so SmartScreen warns on first run. Updates are still signature-checked by Rockfox itself. The Windows build is new and has had less testing than the Linux one.
 
 ## Build it, report a problem
 
