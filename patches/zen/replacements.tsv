@@ -24,3 +24,5 @@ src/browser/installer/windows/nsis/uninstaller-nsi.patch	https://links.zen-brows
 src/browser/locales/en-US/installer/custom-properties.patch	Tell Zen´s Team why you uninstalled	Tell the Rockfox team why you uninstalled
 # Vendor name in application.ini and in what extensions see
 src/toolkit/moz-configure.patch	default="Zen Team"	default="Rockfox"
+# Boosts keep their share button for Zen's own code, but nobody sees it
+src/zen/boosts/ZenBoostsEditor.mjs	shareButton.addEventListener("click", this.onShareBoostPressed.bind(this));	shareButton.hidden = true;

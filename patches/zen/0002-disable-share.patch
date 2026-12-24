@@ -11,20 +11,6 @@ index a9853c5..6e04fd6 100644
  
  - name: zen.share.secret-key
    value: ""
-diff --git a/src/zen/boosts/ZenBoostsEditor.mjs b/src/zen/boosts/ZenBoostsEditor.mjs
-index 9dd44ee..1d2310e 100644
---- a/src/zen/boosts/ZenBoostsEditor.mjs
-+++ b/src/zen/boosts/ZenBoostsEditor.mjs
-@@ -124,8 +124,7 @@ export class nsZenBoostEditor {
-     this.doc
-       .getElementById("zen-boost-code")
-       .addEventListener("click", this.onCodeButtonPressed.bind(this));
--    const shareButton = this.doc.getElementById("zen-boost-share");
--    shareButton.addEventListener("click", this.onShareBoostPressed.bind(this));
-+    this.doc.getElementById("zen-boost-share").remove();
-     this.doc
-       .getElementById("zen-boost-back")
-       .addEventListener("click", this.onCodeBackButtonPressed.bind(this));
 diff --git a/src/zen/share/ZenShareManager.mjs b/src/zen/share/ZenShareManager.mjs
 index 8162009..99de71c 100644
 --- a/src/zen/share/ZenShareManager.mjs

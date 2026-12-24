@@ -55,8 +55,13 @@ jq --arg repo "$repo" '
 mv zen/surfer.json.new zen/surfer.json
 
 cp -a overlay/. zen/
+# DRM stays off, as LibreWolf ships it. Zen up to 1.27 has a file that only turns it on
+media=zen/prefs/zen/media.yaml
+[[ ! -f $media || $(grep '^- name:' "$media") != "- name: media.eme.enabled" ]] || rm "$media"
 python3 scripts/lw_prefs.py vendor/librewolf/librewolf.cfg zen/prefs zen/prefs/rockfox/overrides.yaml \
   > zen/prefs/rockfox/librewolf.yaml
+grep -q '^- name: media.eme.enabled$' zen/prefs/rockfox/librewolf.yaml ||
+  { echo "Zen sets media.eme.enabled again, so DRM would be on by default." >&2; exit 1; }
 
 if [[ -f signing/public_key.der ]]; then
   mkdir -p zen/build/signing
