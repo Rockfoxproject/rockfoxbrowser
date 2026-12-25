@@ -9,4 +9,7 @@ rockfox-welcome-security-maximum = <strong>MASSIMA SICUREZZA</strong>, proteggim
 
 rockfox-settings-security-header = Sicurezza
 rockfox-settings-security-maximum = Massima sicurezza
-rockfox-settings-security-note = Protezione rigida dal fingerprinting, cookie, dati dei siti e cache eliminati alla chiusura del browser, nessuna password salvata, nessun account Mozilla e nessuna notifica push. Alcuni siti potrebbero non funzionare e la sincronizzazione degli Spazi non è disponibile. Cambiare modalità reimposta queste impostazioni. Riavvia { -brand-short-name } per applicarle del tutto.
+rockfox-settings-security-note = Protezione rigida dal fingerprinting, cookie, dati dei siti e cache eliminati alla chiusura del browser, nessuna password salvata, nessun account Mozilla, nessuna notifica push e nessun JavaScript nei Boost. Alcuni siti potrebbero non funzionare e la sincronizzazione degli Spazi non è disponibile. Cambiare modalità reimposta queste impostazioni. Riavvia { -brand-short-name } per applicarle del tutto.
+
+rockfox-boost-js-warning = Incolla solo codice che capisci: può leggere tutto su questo sito, password comprese.
+rockfox-boost-js-off = In Massima sicurezza il JavaScript dei Boost è spento.

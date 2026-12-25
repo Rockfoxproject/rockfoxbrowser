@@ -9,4 +9,7 @@ rockfox-welcome-security-maximum = <strong>MAXIMUM SECURITY</strong>, protect me
 
 rockfox-settings-security-header = Security
 rockfox-settings-security-maximum = Maximum security
-rockfox-settings-security-note = Strict fingerprinting protection, cookies, site data and cache deleted when you close the browser, no saved passwords, no Mozilla account and no push notifications. Some websites may not work and Spaces sync is not available. Switching modes resets these settings. Restart { -brand-short-name } to apply them fully.
+rockfox-settings-security-note = Strict fingerprinting protection, cookies, site data and cache deleted when you close the browser, no saved passwords, no Mozilla account, no push notifications and no JavaScript in Boosts. Some websites may not work and Spaces sync is not available. Switching modes resets these settings. Restart { -brand-short-name } to apply them fully.
+
+rockfox-boost-js-warning = Only paste code you understand: it can read everything on this site, passwords included.
+rockfox-boost-js-off = JavaScript in Boosts is off in maximum security.

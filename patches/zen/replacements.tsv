@@ -26,3 +26,8 @@ src/browser/locales/en-US/installer/custom-properties.patch	Tell Zen´s Team why
 src/toolkit/moz-configure.patch	default="Zen Team"	default="Rockfox"
 # Boosts keep their share button for Zen's own code, but nobody sees it
 src/zen/boosts/ZenBoostsEditor.mjs	shareButton.addEventListener("click", this.onShareBoostPressed.bind(this));	shareButton.hidden = true;
+# Boost JavaScript: off in maximum security, and a warning that stays in the editor
+src/zen/boosts/ZenBoostsManager.sys.mjs	return this.boostHasJS(boostData) ? boostData.customJS : null;	const off = Services.prefs.getBoolPref("rockfox.security.maximum", false);@NL@    return !off && this.boostHasJS(boostData) ? boostData.customJS : null;
+src/zen/boosts/ZenBoostsEditor.mjs	Services.prefs.getBoolPref("zen.boosts.js-notice.dismissed", false);	false;@NL@    this.doc.querySelector("#zen-boost-js-notice p").setAttribute("data-l10n-id", Services.prefs.getBoolPref("rockfox.security.maximum", false) ? "rockfox-boost-js-off" : "rockfox-boost-js-warning");
+src/zen/boosts/zen-boost-editor.inc.xhtml	<link rel="localization" href="browser/zen-boosts.ftl"/>	<link rel="localization" href="browser/zen-boosts.ftl"/>@NL@  <link rel="localization" href="browser/rockfox-modes.ftl"/>
+src/zen/boosts/zen-boost-editor.inc.xhtml	id="zen-boost-js-notice-close" class="subviewbutton"	id="zen-boost-js-notice-close" hidden="true" class="subviewbutton"
