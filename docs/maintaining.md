@@ -13,7 +13,7 @@ This repository does not contain Zen's source. `scripts/prepare.sh` fetches Zen 
 | `patches/firefox/` | Patches applied to Firefox after Zen's import: LibreWolf's, plus our own named `rockfox-*` |
 | `overlay/` | Files copied over Zen's tree: preference overrides and branding |
 | `vendor/librewolf/` | LibreWolf's `librewolf.cfg`, converted into Zen-style preferences at build time |
-| `signing/public_key.der` | Public certificate of the update signing key, built into the updater |
+| `signing/` | Public certificates of the update signing key and of the reserve key, built into the updater |
 | `install.sh` | The one-line installer from the README, see [The install script](#the-install-script) |
 | `scripts/` | `prepare.sh`, `apply_firefox_patches.sh`, `lw_prefs.py`, `rebrand_strings.py`, `branding.sh`, `track_upstream.py`, `gen_signing_key.sh`, `zen_step.py`, `windows_installer.py` |
 | `.github/workflows/` | `build.yml` builds and publishes, `track-upstream.yml` follows upstream, `release.yml` publishes after a merge |
@@ -95,13 +95,23 @@ The installer and the updater find the latest release through `releases/latest`,
 ## Signing
 
 - `signing/public_key.der` is committed and is built into the updater. The private key and its certificate are stored as the repository secrets `ZEN_SIGNING_PRIVATE_KEY_PEM_BASE64` and `ZEN_SIGNING_CERT_PEM_BASE64`.
+- `signing/public_key_reserve.der` is the certificate of a second key, passphrase-encrypted and kept offline. It is not a repository secret. The updater accepts updates signed with either key.
 - Before the compile starts, the workflow checks that the two secrets belong together and match `signing/public_key.der`, so a wrong key fails in minutes and not at the end of the build.
 - The NSS database that holds the key during signing has an empty password on purpose. `signmar` asks for a password on standard input when the database has one, and a workflow step has nobody to type it.
 - Without the secrets, a build makes a throwaway key. Such a build works for testing, cannot be published and cannot update.
 
-To create a key, run `ROCKFOX_REPO=Rockfoxproject/rockfoxbrowser ./scripts/gen_signing_key.sh` on a Linux machine with `git`, `jq`, `python3` and `openssl`. Commit `signing/public_key.der`, then add the two files in `zen/build/signing/env/` as secrets with the same names, for example `gh secret set ZEN_SIGNING_CERT_PEM_BASE64 < zen/build/signing/env/ZEN_SIGNING_CERT_PEM_BASE64`.
+To create a key, run `ROCKFOX_REPO=Rockfoxproject/rockfoxbrowser ./scripts/gen_signing_key.sh` on a Linux machine with `git`, `jq`, `python3` and `openssl`. Commit `signing/public_key.der`, then add the two files in `~/rockfox-keys/env/` as secrets with the same names, for example `gh secret set ZEN_SIGNING_CERT_PEM_BASE64 < ~/rockfox-keys/env/ZEN_SIGNING_CERT_PEM_BASE64`. Set `ROCKFOX_KEY_DIR` to use another folder.
 
-Keep a copy of `zen/build/signing/private_key.pem` and `cert.pem` outside your computer and never commit them. If the private key is lost, installed copies can no longer be updated automatically. There is no key rotation procedure yet.
+Keep a copy of `private_key.pem` and `cert.pem` outside your computer and never commit them.
+
+### Replacing a lost or stolen key
+
+This works for copies installed from a release that contains the reserve certificate. A stolen key stays trusted by a copy until that copy updates.
+
+1. Make the reserve certificate the main one: `mv signing/public_key_reserve.der signing/public_key.der`.
+2. In a folder outside the repository, make a new reserve key: `openssl req -x509 -newkey rsa:4096 -days 36500 -subj "/CN=MAR Signing" -keyout reserve_private_key.pem -out reserve_cert.pem`. Commit its certificate: `openssl x509 -in reserve_cert.pem -outform DER -out <repository>/signing/public_key_reserve.der`.
+3. Put the old reserve key, now the main one, in the secrets: `openssl pkey -in OLD_RESERVE_KEY.pem | base64 -w 0 | gh secret set ZEN_SIGNING_PRIVATE_KEY_PEM_BASE64` and `base64 -w 0 OLD_RESERVE_CERT.pem | gh secret set ZEN_SIGNING_CERT_PEM_BASE64`.
+4. Publish a release.
 
 ## Following upstream
 

@@ -1,0 +1,18 @@
+diff --git a/scripts/mar_sign.sh b/scripts/mar_sign.sh
+index 3eeef81..efed418 100644
+--- a/scripts/mar_sign.sh
++++ b/scripts/mar_sign.sh
+@@ -66,6 +66,13 @@ import_cert() {
+     echo "Copying $CERT_PATH_DIR/public_key.der to $file"
+     cp "$CERT_PATH_DIR/public_key.der" "$file"
+   done
++  # The updater also accepts the reserve key, so a lost main key can be replaced
++  if [ -f "$CERT_PATH_DIR/public_key_reserve.der" ]; then
++    for file in "$UPDATER_CERT_DIR/release_secondary.der" "$UPDATER_CERT_DIR/dep2.der"; do
++      echo "Copying $CERT_PATH_DIR/public_key_reserve.der to $file"
++      cp "$CERT_PATH_DIR/public_key_reserve.der" "$file"
++    done
++  fi
+   echo "Done. Rebuild the updater to embed the new certificate."
+ }
+ 

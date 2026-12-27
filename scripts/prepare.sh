@@ -66,6 +66,8 @@ grep -q '^- name: media.eme.enabled$' zen/prefs/rockfox/librewolf.yaml ||
 if [[ -f signing/public_key.der ]]; then
   mkdir -p zen/build/signing
   cp signing/public_key.der zen/build/signing/public_key.der
+  [[ ! -f signing/public_key_reserve.der ]] ||
+    cp signing/public_key_reserve.der zen/build/signing/public_key_reserve.der
 else
   echo "warning: signing/public_key.der is missing, the tree keeps Zen's update key" >&2
 fi
